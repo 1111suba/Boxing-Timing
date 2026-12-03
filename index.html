@@ -3213,6 +3213,8 @@ body {
       this.flashTimer = 0;
       this.stageShiftX = 0;
       this.stageShiftY = 0;
+      this.punchCount = 0;
+      this.punchStyle = 'jab';
 
       this.palette = {
         skin: options.skin || '#d7936e',
@@ -3242,6 +3244,8 @@ body {
       this.flashTimer = 0;
       this.stageShiftX = 0;
       this.stageShiftY = 0;
+      this.punchCount = 0;
+      this.punchStyle = 'jab';
       this.x = this.baseX;
       this.y = this.baseY;
     }
@@ -3252,6 +3256,18 @@ body {
       this.stateDuration = duration || 0;
       if (meta && meta.blockLane) this.blockLane = meta.blockLane;
       if (meta && meta.attackLane) this.attackLane = meta.attackLane;
+
+      if (newState === FIGHTER_STATES.PUNCH) {
+        this.punchCount += 1;
+        if (this.attackLane === 'low') {
+          this.punchStyle = 'bodyHook';
+        } else {
+          this.punchStyle = this.punchCount % 2 === 1 ? 'jab' : 'cross';
+        }
+      } else if (newState === FIGHTER_STATES.COUNTER) {
+        this.punchCount += 1;
+        this.punchStyle = this.punchCount % 2 === 1 ? 'cross' : 'uppercut';
+      }
     }
 
     setStageShift(dx, dy) {
@@ -3292,8 +3308,14 @@ body {
         offsetX -= 46 * arc * this.facing;
         offsetY += 18 * arc;
       } else if (this.state === FIGHTER_STATES.COUNTER || this.state === FIGHTER_STATES.PUNCH) {
-        const lunge = Math.sin(Math.min(1, p * 1.4) * Math.PI);
-        offsetX += 38 * lunge * this.facing;
+        const lunge = Math.sin(Math.min(1, p * 1.45) * Math.PI);
+        const stepDepth = this.state === FIGHTER_STATES.COUNTER ? 46 : 38;
+        offsetX += stepDepth * lunge * this.facing;
+        if (this.punchStyle === 'bodyHook') {
+          offsetY += 12 * lunge;
+        } else if (this.punchStyle === 'uppercut') {
+          offsetY += (p < 0.28 ? 10 : -8) * lunge;
+        }
       } else if (this.state === FIGHTER_STATES.HIT) {
         const recoil = 1 - p;
         offsetX -= 28 * recoil * this.facing;
@@ -3344,9 +3366,10 @@ body {
 
       if (isAttacking) {
         const pose = this.getPoseTransforms();
-        const gx = this.x + this.facing * pose.frontArm.x * s;
-        const gy = this.y + pose.frontArm.y * s;
-        const size = 44 * s;
+        const activeArm = pose.activePunchArm || pose.frontArm;
+        const gx = this.x + this.facing * activeArm.x * s;
+        const gy = this.y + activeArm.y * s;
+        const size = 46 * s;
         this.hitbox.x = gx - size * 0.5;
         this.hitbox.y = gy - size * 0.5;
         this.hitbox.w = size;
@@ -3385,19 +3408,49 @@ body {
         pose.gloveGlow = 0.35 + 0.65 * Math.abs(Math.sin(p * Math.PI * 3));
         pose.gloveGlowColor = isFeint ? '#c26dff' : isLow ? '#ff6b4a' : this.attackLane === 'high' ? '#2ae8ff' : '#ffd147';
       } else if (this.state === FIGHTER_STATES.PUNCH) {
-        const snap = p < 0.35 ? p / 0.35 : 1 - (p - 0.35) / 0.65;
+        const snap = p < 0.32 ? p / 0.32 : 1 - (p - 0.32) / 0.68;
+        const smoothSnap = Math.sin(Math.min(1, snap) * Math.PI * 0.5);
         const isLow = this.attackLane === 'low';
-        pose.torsoLean = 0.28 * snap;
-        pose.headTilt = 0.1 * snap;
-        pose.frontArm = {
-          x: 40 + 96 * snap,
-          y: isLow ? -98 : -146,
-          angle: isLow ? 0.1 : -0.08,
-          scale: 1.08 + 0.18 * snap
-        };
-        pose.backArm = { x: 10, y: -130, angle: -0.6, scale: 0.95 };
-        pose.gloveGlow = 0.85 * snap;
-        pose.gloveGlowColor = isLow ? '#ff6b4a' : this.attackLane === 'high' ? '#2ae8ff' : '#ffd147';
+        pose.torsoLean = (this.punchStyle === 'cross' ? 0.34 : 0.24) * smoothSnap;
+        pose.headTilt = 0.1 * smoothSnap;
+
+        if (this.punchStyle === 'cross') {
+          // Rear power cross extends past chin while lead guard tucks back
+          pose.backArm = {
+            x: 24 + 114 * smoothSnap,
+            y: -146 + 4 * smoothSnap,
+            angle: -0.05,
+            scale: 1.06 + 0.24 * smoothSnap
+          };
+          pose.frontArm = { x: 18, y: -134, angle: -0.75, scale: 1.0 };
+          pose.activePunchArm = pose.backArm;
+          pose.punchTrailColor = this.attackLane === 'high' ? '#2ae8ff' : '#ffd147';
+        } else if (this.punchStyle === 'bodyHook' || isLow) {
+          // Sweeping low body hook
+          const arcY = Math.sin(p * Math.PI) * 18;
+          pose.frontArm = {
+            x: 34 + 98 * smoothSnap,
+            y: -96 + arcY,
+            angle: 0.22,
+            scale: 1.08 + 0.22 * smoothSnap
+          };
+          pose.backArm = { x: 16, y: -138, angle: -0.8, scale: 0.96 };
+          pose.activePunchArm = pose.frontArm;
+          pose.punchTrailColor = '#ff6b4a';
+        } else {
+          // Snappy lead jab
+          pose.frontArm = {
+            x: 40 + 100 * smoothSnap,
+            y: -148,
+            angle: -0.08,
+            scale: 1.08 + 0.2 * smoothSnap
+          };
+          pose.backArm = { x: 12, y: -134, angle: -0.7, scale: 0.95 };
+          pose.activePunchArm = pose.frontArm;
+          pose.punchTrailColor = this.attackLane === 'high' ? '#2ae8ff' : '#ffd147';
+        }
+        pose.gloveGlow = 0.88 * smoothSnap;
+        pose.gloveGlowColor = pose.punchTrailColor;
       } else if (this.state === FIGHTER_STATES.FEINT) {
         const twitch = Math.sin(p * Math.PI);
         pose.torsoLean = 0.14 * twitch;
@@ -3429,17 +3482,32 @@ body {
         pose.frontArm = { x: 26, y: -116, angle: -0.7, scale: 1.0 };
         pose.backArm = { x: 12, y: -120, angle: -0.8, scale: 0.95 };
       } else if (this.state === FIGHTER_STATES.COUNTER) {
-        const strike = p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7;
-        pose.torsoLean = 0.32 * strike;
-        pose.headTilt = 0.06;
-        pose.frontArm = {
-          x: 42 + 108 * strike,
-          y: -148 - 14 * strike,
-          angle: -0.28,
-          scale: 1.2 + 0.16 * strike
-        };
-        pose.backArm = { x: 14, y: -128, angle: -0.5, scale: 0.95 };
-        pose.gloveGlow = 0.95 * strike;
+        const strike = p < 0.28 ? p / 0.28 : 1 - (p - 0.28) / 0.72;
+        const smoothStrike = Math.sin(Math.min(1, strike) * Math.PI * 0.5);
+        pose.torsoLean = (this.punchStyle === 'uppercut' ? 0.22 : 0.36) * smoothStrike;
+        pose.headTilt = 0.05;
+        if (this.punchStyle === 'uppercut') {
+          const rise = Math.min(1, p / 0.45);
+          pose.frontArm = {
+            x: 34 + 92 * smoothStrike,
+            y: -92 - 78 * rise,
+            angle: -0.85,
+            scale: 1.15 + 0.26 * smoothStrike
+          };
+          pose.backArm = { x: 16, y: -132, angle: -0.6, scale: 0.95 };
+          pose.activePunchArm = pose.frontArm;
+        } else {
+          pose.backArm = {
+            x: 24 + 124 * smoothStrike,
+            y: -152 - 8 * smoothStrike,
+            angle: -0.22,
+            scale: 1.16 + 0.26 * smoothStrike
+          };
+          pose.frontArm = { x: 18, y: -134, angle: -0.8, scale: 0.98 };
+          pose.activePunchArm = pose.backArm;
+        }
+        pose.punchTrailColor = '#ffd147';
+        pose.gloveGlow = 0.95 * smoothStrike;
         pose.gloveGlowColor = '#ffd147';
       } else if (this.state === FIGHTER_STATES.HIT) {
         const recoil = 1 - p;
@@ -3511,16 +3579,39 @@ body {
 
       if (this.state === FIGHTER_STATES.PUNCH || this.state === FIGHTER_STATES.COUNTER) {
         const p = this.getStateProgress();
-        if (p > 0.08 && p < 0.55) {
+        const activeArm = pose.activePunchArm || pose.frontArm;
+        const trailColor = pose.punchTrailColor || '#ffffff';
+        if (p > 0.06 && p < 0.62) {
           ctx.save();
-          ctx.strokeStyle = this.state === FIGHTER_STATES.COUNTER ? 'rgba(255, 209, 71, 0.55)' : 'rgba(255, 255, 255, 0.45)';
-          ctx.lineWidth = 3;
-          ctx.lineCap = 'round';
-          for (let i = -1; i <= 1; i += 1) {
+          // Afterimage glove echoes behind the active fist
+          for (let g = 1; g <= 2; g += 1) {
+            const dx = activeArm.x - g * 24;
+            const dy = this.punchStyle === 'uppercut' ? activeArm.y + g * 14 : activeArm.y;
+            ctx.globalAlpha = 0.26 / g;
+            ctx.fillStyle = trailColor;
             ctx.beginPath();
-            ctx.moveTo(pose.frontArm.x - 58, pose.frontArm.y + i * 10);
-            ctx.lineTo(pose.frontArm.x - 16, pose.frontArm.y + i * 10);
+            ctx.arc(dx, dy, 16 * activeArm.scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Tapered motion smear & speed lines
+          ctx.globalAlpha = this.state === FIGHTER_STATES.COUNTER ? 0.78 : 0.62;
+          ctx.strokeStyle = trailColor;
+          ctx.lineCap = 'round';
+          if (this.punchStyle === 'uppercut') {
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(activeArm.x - 42, activeArm.y + 42);
+            ctx.quadraticCurveTo(activeArm.x - 10, activeArm.y + 24, activeArm.x - 4, activeArm.y + 6);
             ctx.stroke();
+          } else {
+            ctx.lineWidth = 3.5;
+            for (let i = -1; i <= 1; i += 1) {
+              ctx.beginPath();
+              ctx.moveTo(activeArm.x - 72, activeArm.y + i * 10);
+              ctx.lineTo(activeArm.x - 18, activeArm.y + i * 10);
+              ctx.stroke();
+            }
           }
           ctx.restore();
         }
