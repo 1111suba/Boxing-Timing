@@ -500,13 +500,77 @@ body {
 }
 
 .modal-card {
-  width: min(100%, 470px);
+  width: min(100%, 510px);
+  max-height: 98%;
+  overflow-y: auto;
   background: linear-gradient(180deg, #161d33 0%, #0d1222 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.18);
   border-radius: 18px;
-  padding: 24px 26px;
+  padding: 18px 22px;
   text-align: center;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.win-card {
+  width: min(100%, 540px);
+}
+
+.win-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.win-header-row .modal-tag {
+  margin-bottom: 0;
+}
+
+.grade-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 209, 71, 0.55);
+  background: rgba(255, 209, 71, 0.14);
+}
+
+.grade-stamp span {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.grade-stamp b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--accent-gold);
+}
+
+.grade-stamp.grade-s {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 18px rgba(255, 209, 71, 0.35);
+}
+
+.grade-stamp.grade-a {
+  border-color: var(--accent-mint);
+  background: rgba(56, 242, 155, 0.14);
+}
+
+.grade-stamp.grade-a b {
+  color: var(--accent-mint);
+}
+
+.grade-stamp.grade-b {
+  border-color: var(--accent-cyan);
+  background: rgba(42, 232, 255, 0.14);
+}
+
+.grade-stamp.grade-b b {
+  color: var(--accent-cyan);
 }
 
 .modal-win {
@@ -555,26 +619,116 @@ body {
 .stars-row {
   display: flex;
   justify-content: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 4px;
 }
 
 .star {
-  font-size: 30px;
+  font-size: 32px;
   color: rgba(255, 255, 255, 0.16);
-  transition: transform 0.2s ease;
 }
 
 .star.is-earned {
   color: var(--accent-gold);
-  text-shadow: 0 0 18px rgba(255, 209, 71, 0.7);
+  text-shadow: 0 0 18px rgba(255, 209, 71, 0.75);
+  animation: starPop 0.42s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+.star-2.is-earned { animation-delay: 0.12s; }
+.star-3.is-earned { animation-delay: 0.24s; }
+
+@keyframes starPop {
+  0% { opacity: 0; transform: scale(0.35) rotate(-18deg); }
+  70% { opacity: 1; transform: scale(1.22) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.next-star-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.next-star-hint b {
+  color: var(--accent-gold);
 }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stats-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.new-best-pill {
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent-gold);
+  color: #10131e;
+  margin-left: 3px;
+}
+
+.next-bout-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  margin-bottom: 18px;
+  text-align: left;
+  padding: 9px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(42, 232, 255, 0.35);
+  background-color: rgba(12, 18, 34, 0.9);
+  background-size: cover;
+  background-position: center;
+}
+
+.next-bout-kicker {
+  display: block;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--accent-cyan);
+}
+
+.next-bout-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.next-bout-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.next-bout-arrow {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--accent-gold);
+}
+
+.champ-banner {
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: rgba(255, 209, 71, 0.12);
+  border: 1px solid rgba(255, 209, 71, 0.45);
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.champ-banner b {
+  color: var(--accent-gold);
 }
 
 .stat-cell {
@@ -4531,30 +4685,82 @@ body {
     renderStars(stars) {
       let html = '';
       for (let i = 1; i <= 3; i += 1) {
-        html += `<span class="star ${i <= stars ? 'is-earned' : ''}">★</span>`;
+        html += `<span class="star star-${i} ${i <= stars ? 'is-earned' : ''}">★</span>`;
       }
       return `<div class="stars-row">${html}</div>`;
+    }
+
+    computePerformanceGrade(accuracy, stars, hpPct) {
+      if (stars === 3 && accuracy >= 85 && hpPct >= 70) return 'S';
+      if (stars >= 2 && accuracy >= 70) return 'A';
+      if (stars >= 1 && accuracy >= 50) return 'B';
+      return 'C';
     }
 
     showWin(opts) {
       if (!this.root) return;
       this.root.classList.add('is-blocking');
+
+      const grade = this.computePerformanceGrade(opts.accuracy || 100, opts.stars || 1, opts.hpPct || 100);
+      const thresholds = opts.level.starThresholds || [1000, 2000, 3000];
+      const nextStarIndex = opts.stars < 3 ? opts.stars : -1;
+      const nextStarText = nextStarIndex >= 0
+        ? `★ ${opts.stars + 1}-Star Goal: <b>${thresholds[nextStarIndex].toLocaleString()} pts</b>`
+        : '★★★ <b>PERFECT MASTERY!</b>';
+
+      const nextBg = opts.nextLevel && opts.nextLevel.bgImage
+        ? `style="background-image: linear-gradient(90deg, rgba(10, 15, 30, 0.92), rgba(10, 15, 30, 0.72)), url('${opts.nextLevel.bgImage}');"`
+        : '';
+
+      const nextTeaserHtml = opts.nextLevel
+        ? `
+          <div class="next-bout-teaser" ${nextBg}>
+            <div>
+              <span class="next-bout-kicker">UP NEXT • LEVEL ${opts.nextLevel.id}</span>
+              <strong class="next-bout-title">${opts.nextLevel.name}</strong>
+              <span class="next-bout-sub">vs ${opts.nextLevel.opponent.name} — ${opts.nextLevel.subtitle}</span>
+            </div>
+            <span class="next-bout-arrow">→</span>
+          </div>
+        `
+        : `
+          <div class="champ-banner">
+            <span>🏆 TOTAL CAMPAIGN STARS: <b>${opts.totalStars || 15} / 15</b></span>
+          </div>
+        `;
+
       this.root.innerHTML = `
         <div class="modal-backdrop">
-          <div class="modal-card modal-win ${opts.isFinalLevel ? 'modal-champion' : ''}">
-            <div class="modal-tag">${opts.isFinalLevel ? 'CHAMPIONSHIP BELT EARNED' : 'BOUT VICTORY'}</div>
-            <h2 class="modal-title">${opts.isFinalLevel ? 'REGIONAL CHAMPION!' : 'LEVEL ' + opts.level.id + ' CLEAR!'}</h2>
-            <p class="modal-subtitle">${opts.reason || opts.level.opponent.name + ' defeated!'}</p>
-            ${this.renderStars(opts.stars)}
-            <div class="stats-grid">
-              <div class="stat-cell"><span>SCORE</span><b>${opts.score.toLocaleString()}</b></div>
-              <div class="stat-cell"><span>MAX COMBO</span><b>${opts.maxCombo}x</b></div>
-              <div class="stat-cell"><span>PERFECTS</span><b>${opts.perfectCount}</b></div>
+          <div class="modal-card modal-win win-card ${opts.isFinalLevel ? 'modal-champion' : ''}">
+            <div class="win-header-row">
+              <div class="modal-tag">${opts.isFinalLevel ? 'CHAMPIONSHIP BELT EARNED' : 'LEVEL ' + opts.level.id + ' COMPLETE'}</div>
+              <div class="grade-stamp grade-${grade.toLowerCase()}" title="Performance Grade">
+                <span>GRADE</span><b>${grade}</b>
+              </div>
             </div>
+
+            <h2 class="modal-title">${opts.isFinalLevel ? 'REGIONAL CHAMPION!' : opts.level.name.toUpperCase() + ' CLEAR!'}</h2>
+            <p class="modal-subtitle">${opts.reason || opts.level.opponent.name + ' defeated!'}</p>
+
+            ${this.renderStars(opts.stars)}
+            <div class="next-star-hint">${nextStarText}</div>
+
+            <div class="stats-grid stats-grid-4">
+              <div class="stat-cell">
+                <span>SCORE ${opts.isNewBest ? '<em class="new-best-pill">NEW BEST</em>' : ''}</span>
+                <b>${opts.score.toLocaleString()}</b>
+              </div>
+              <div class="stat-cell"><span>MAX COMBO</span><b>${opts.maxCombo}x</b></div>
+              <div class="stat-cell"><span>ACCURACY</span><b>${opts.accuracy != null ? opts.accuracy : 100}%</b></div>
+              <div class="stat-cell"><span>HP LEFT</span><b>${opts.hpPct != null ? opts.hpPct : 100}%</b></div>
+            </div>
+
+            ${nextTeaserHtml}
+
             <div class="modal-actions">
-              ${!opts.isFinalLevel ? '<button type="button" class="btn btn-primary" id="btnNextLevel">NEXT LEVEL</button>' : ''}
-              <button type="button" class="btn btn-secondary" id="btnWinRestart">RESTART</button>
-              <button type="button" class="btn btn-ghost" id="btnWinLevels">LEVEL SELECT</button>
+              ${!opts.isFinalLevel ? '<button type="button" class="btn btn-primary btn-hero" id="btnNextLevel">NEXT LEVEL →</button>' : ''}
+              <button type="button" class="btn ${opts.isFinalLevel ? 'btn-primary btn-hero' : 'btn-secondary'}" id="btnWinRestart">${opts.stars < 3 ? 'REPLAY FOR 3★' : 'REPLAY'}</button>
+              <button type="button" class="btn btn-ghost" id="btnWinLevels">BOUT SELECT</button>
             </div>
           </div>
         </div>
@@ -4575,19 +4781,24 @@ body {
     showLose(opts) {
       if (!this.root) return;
       this.root.classList.add('is-blocking');
+      const closeCall = opts.oppHpPct != null && opts.oppHpPct <= 35
+        ? `So close! ${opts.level.opponent.name} only had ${opts.oppHpPct}% HP left.`
+        : (opts.reason || 'Watch the shrinking ring and click BLOCK!');
       this.root.innerHTML = `
         <div class="modal-backdrop">
           <div class="modal-card modal-lose">
             <div class="modal-tag tag-lose">BOUT STOPPED</div>
             <h2 class="modal-title">ROUND LOST</h2>
-            <p class="modal-subtitle">${opts.reason || 'Watch the shrinking ring and tap BLOCK!'}</p>
+            <p class="modal-subtitle">${closeCall}</p>
             <div class="stats-grid">
               <div class="stat-cell"><span>LEVEL</span><b>${opts.level.id}: ${opts.level.name}</b></div>
               <div class="stat-cell"><span>SCORE</span><b>${opts.score.toLocaleString()}</b></div>
+              <div class="stat-cell"><span>MAX COMBO</span><b>${opts.maxCombo || 0}x</b></div>
+              <div class="stat-cell"><span>ACCURACY</span><b>${opts.accuracy != null ? opts.accuracy : 0}%</b></div>
             </div>
             <div class="modal-actions">
-              <button type="button" class="btn btn-primary" id="btnLoseRestart">TRY AGAIN</button>
-              <button type="button" class="btn btn-ghost" id="btnLoseLevels">LEVEL SELECT</button>
+              <button type="button" class="btn btn-primary btn-hero" id="btnLoseRestart">TRY AGAIN</button>
+              <button type="button" class="btn btn-ghost" id="btnLoseLevels">BOUT SELECT</button>
             </div>
           </div>
         </div>
@@ -5058,22 +5269,42 @@ body {
     }
 
     presentOutcome(outcome) {
+      const prevRecord = this.save.getLevelRecord(this.currentLevel.id);
+      const totalDefenses = this.combat.perfectCount + this.combat.goodCount + this.combat.missCount;
+      const accuracy = totalDefenses > 0
+        ? Math.round(((this.combat.perfectCount + this.combat.goodCount) / totalDefenses) * 100)
+        : 100;
+      const hpPct = Math.max(0, Math.round((this.player.hp / this.player.maxHp) * 100));
+
       if (outcome.won) {
         const stars = this.computeStars(this.combat.score, this.currentLevel);
+        const isNewBest = this.combat.score > (prevRecord.bestScore || 0);
         this.save.recordLevelWin(this.currentLevel.id, this.combat.score, stars, LEVELS.length);
+        const nextLevel = this.currentLevel.id < LEVELS.length ? G.getLevelById(this.currentLevel.id + 1) : null;
         this.screens.showWin({
           level: this.currentLevel,
+          nextLevel: nextLevel,
           score: this.combat.score,
           stars: stars,
+          isNewBest: isNewBest,
           maxCombo: this.combat.maxCombo,
           perfectCount: this.combat.perfectCount,
+          goodCount: this.combat.goodCount,
+          missCount: this.combat.missCount,
+          accuracy: accuracy,
+          hpPct: hpPct,
+          totalStars: this.save.getTotalStars(),
           isFinalLevel: this.currentLevel.id === LEVELS.length,
           reason: outcome.reason
         });
       } else {
+        const oppHpPct = Math.max(0, Math.round((this.opponent.hp / this.opponent.maxHp) * 100));
         this.screens.showLose({
           level: this.currentLevel,
           score: this.combat.score,
+          maxCombo: this.combat.maxCombo,
+          accuracy: accuracy,
+          oppHpPct: oppHpPct,
           reason: outcome.reason
         });
       }
