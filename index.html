@@ -731,6 +731,41 @@ body {
   color: var(--accent-gold);
 }
 
+.howto-card {
+  width: min(100%, 520px);
+}
+
+.howto-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  margin: 10px 0 16px;
+}
+
+.howto-item {
+  background: rgba(7, 10, 19, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.howto-item b {
+  font-size: 12px;
+  color: var(--accent-cyan);
+}
+
+.howto-item p {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.howto-item p b {
+  color: var(--accent-gold);
+}
+
 .stat-cell {
   background: rgba(7, 10, 19, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -2283,8 +2318,8 @@ body {
     {
       id: 1,
       name: 'Gym Warm-Up',
-      subtitle: 'Easy Timing Clinic',
-      description: 'Learn block, counter, and dodge timing with large visual cues and no timer pressure.',
+      subtitle: 'Easy Practice • No Timer',
+      description: 'Slow punches and big timing rings. Take your time to learn Block and Counter!',
       theme: 'gym',
       bgImage: 'assets/backgrounds/level1-gym.jpg',
       hasTimer: false,
@@ -2335,8 +2370,8 @@ body {
     {
       id: 2,
       name: 'Shifting Ring',
-      subtitle: 'Moving Ring & 75s Clock',
-      description: 'The ring shifts gently while a 75s countdown ticks. Block & counter to win!',
+      subtitle: 'Moving Ring • 75s Timer',
+      description: 'The ring moves gently while the clock counts down. Block and counter to win!',
       theme: 'warehouse',
       bgImage: 'assets/backgrounds/level2-warehouse.jpg',
       hasTimer: true,
@@ -2388,8 +2423,8 @@ body {
     {
       id: 3,
       name: 'Rhythm Sparring',
-      subtitle: 'Combos & Feints',
-      description: 'Block 2–3 hit rhythm combos, and wait when you see a purple WAIT! feint cue.',
+      subtitle: '2–3 Hit Combos • Fake Punches',
+      description: 'Block 2 or 3 punches in a row. When you see purple WAIT!, do not block!',
       theme: 'club',
       bgImage: 'assets/backgrounds/level3-club.jpg',
       hasTimer: true,
@@ -2441,8 +2476,8 @@ body {
     {
       id: 4,
       name: 'Spotlight Showdown',
-      subtitle: 'High ▲ & Low ▼ Guards',
-      description: 'Match HIGH ▲ (cyan) and LOW ▼ (coral) cues under sweeping arena spotlights!',
+      subtitle: 'High (A) & Low (D) Blocks',
+      description: 'Blue HIGH ▲ = press A or click HIGH. Orange LOW ▼ = press D or click LOW!',
       theme: 'spotlight',
       bgImage: 'assets/backgrounds/level4-spotlight.jpg',
       hasTimer: true,
@@ -2494,8 +2529,8 @@ body {
     {
       id: 5,
       name: 'Regional Champion',
-      subtitle: 'Title Bout • Focus Meter',
-      description: 'Defeat Champion Viktor Hale! Clean blocks & counters restore your Focus bar.',
+      subtitle: 'Final Boss • Watch Green Focus Bar',
+      description: 'Beat Champion Viktor Hale! Good blocks keep your green Focus bar full.',
       theme: 'champion',
       bgImage: 'assets/backgrounds/level5-champion.jpg',
       hasTimer: true,
@@ -4356,9 +4391,9 @@ body {
       const tip = this.elements.coachTip;
       if (!tip) return;
       const messages = [
-        'Watch the ring! Press <b>A</b>, <b>D</b>, or click <b>BLOCK</b> when it closes.',
-        'Great block! Press <b>SPACE</b> or click <b>COUNTER</b> while the gold ring glows!',
-        'Tip: Press <b>S</b> or click <b>DODGE</b> anytime to slip attacks.'
+        'Wait for the yellow ring to touch the circle, then press <b>A</b>, <b>D</b>, or click <b>BLOCK</b>!',
+        'Nice block! Now press <b>SPACE</b> or click <b>COUNTER</b> to punch back!',
+        'Tip: Press <b>S</b> or click <b>DODGE</b> anytime to duck away from a punch.'
       ];
       if (stepIndex < 0 || stepIndex >= messages.length) {
         tip.hidden = true;
@@ -4518,9 +4553,9 @@ body {
           </div>
 
           <div class="title-card">
-            <div class="title-kicker">CHAMPIONSHIP TIMING SERIES • EASY</div>
+            <div class="title-kicker">EASY SPORTS BOXING GAME</div>
             <h1 class="game-logo">BOXING <span>TIMING</span></h1>
-            <p class="game-tagline">Read the ring. Time your block. Unleash the counter.</p>
+            <p class="game-tagline">Wait for the ring to close, tap BLOCK, then hit COUNTER!</p>
 
             <button type="button" class="bout-preview" id="btnBoutPreview" ${cardBg}>
               <div class="bout-preview-left">
@@ -4537,23 +4572,24 @@ body {
             <div class="loop-steps">
               <div class="loop-step">
                 <span class="step-num">1</span>
-                <div><b>WATCH</b><small>Shrinking Ring</small></div>
+                <div><b>WAIT</b><small>Ring shrinks in</small></div>
               </div>
               <div class="loop-arrow">→</div>
               <div class="loop-step">
                 <span class="step-num">2</span>
-                <div><b>BLOCK</b><small>A / D / Click</small></div>
+                <div><b>BLOCK</b><small>A, D or Click</small></div>
               </div>
               <div class="loop-arrow">→</div>
               <div class="loop-step">
                 <span class="step-num">3</span>
-                <div><b>COUNTER</b><small>SPACE / Click</small></div>
+                <div><b>HIT BACK</b><small>SPACE or Click</small></div>
               </div>
             </div>
 
             <div class="title-actions">
               <button type="button" class="btn btn-primary btn-hero" id="btnPlayNow">${ctaLabel}</button>
-              <button type="button" class="btn btn-secondary" id="btnLevelSelect">SELECT BOUT (${opts.clearedCount || 0}/5)</button>
+              <button type="button" class="btn btn-secondary" id="btnLevelSelect">LEVELS (${opts.clearedCount || 0}/5)</button>
+              <button type="button" class="btn btn-ghost" id="btnHowToPlay">HOW TO PLAY</button>
             </div>
           </div>
         </div>
@@ -4567,6 +4603,9 @@ body {
       });
       document.getElementById('btnLevelSelect').addEventListener('click', () => {
         if (this.callbacks.onLevelSelect) this.callbacks.onLevelSelect();
+      });
+      document.getElementById('btnHowToPlay').addEventListener('click', () => {
+        this.showHowToPlay(opts);
       });
       document.getElementById('btnTitleMute').addEventListener('click', () => {
         if (this.callbacks.onToggleMute) {
@@ -4586,6 +4625,48 @@ body {
       if (pauseBtn) {
         pauseBtn.textContent = muted ? '🔇 MUTED' : '🔊 MUTE';
       }
+    }
+
+    showHowToPlay(titleOpts) {
+      if (!this.root) return;
+      this.root.classList.add('is-blocking');
+      this.root.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal-card howto-card">
+            <div class="modal-tag">SIMPLE GUIDE</div>
+            <h2 class="modal-title">HOW TO PLAY</h2>
+            <div class="howto-list">
+              <div class="howto-item">
+                <b>1. Block on Time</b>
+                <p>A big ring shrinks toward a smaller circle. Right when it touches the circle, press <b>A</b>, <b>D</b>, or click <b>BLOCK</b>.</p>
+              </div>
+              <div class="howto-item">
+                <b>2. Punch Back (Counter)</b>
+                <p>Every good block opens a gold <b>COUNTER!</b> ring. Quickly press <b>SPACE</b> or click <b>COUNTER</b> to hit your opponent!</p>
+              </div>
+              <div class="howto-item">
+                <b>3. Special Colors in Later Levels</b>
+                <p><b>Purple WAIT!</b> = Do not block.<br><b>Blue HIGH ▲</b> = Press <b>A</b> (High). <b>Orange LOW ▼</b> = Press <b>D</b> (Low).</p>
+              </div>
+              <div class="howto-item">
+                <b>4. Dodge &amp; Mute</b>
+                <p>Press <b>S</b> to duck away anytime. Press <b>M</b> to mute or unmute sound.</p>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-primary btn-hero" id="btnHowToPlayStart">GOT IT — PLAY!</button>
+              <button type="button" class="btn btn-ghost" id="btnHowToPlayBack">BACK</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnHowToPlayStart').addEventListener('click', () => {
+        if (this.callbacks.onStartLevel) this.callbacks.onStartLevel(titleOpts.unlockedLevel || 1);
+      });
+      document.getElementById('btnHowToPlayBack').addEventListener('click', () => {
+        this.showTitle(titleOpts);
+      });
     }
 
     showLevelSelect(levels, saveManager) {
@@ -5213,7 +5294,7 @@ body {
       if (this.player.hp <= 0) {
         this.triggerBoutEnd({
           won: false,
-          reason: 'Watch the shrinking circle and click BLOCK!'
+          reason: 'Wait until the shrinking ring touches the circle, then click BLOCK!'
         });
         return;
       }
@@ -5224,12 +5305,12 @@ body {
         if (this.combat.score >= this.currentLevel.targetScore || playerPct >= oppPct) {
           this.triggerBoutEnd({
             won: true,
-            reason: 'Decision win! Scored ' + this.combat.score.toLocaleString() + ' pts.'
+            reason: 'You won on points! Score: ' + this.combat.score.toLocaleString()
           });
         } else {
           this.triggerBoutEnd({
             won: false,
-            reason: 'Time up! Score ' + this.currentLevel.targetScore.toLocaleString() + '+ or finish with higher HP.'
+            reason: 'Time ran out! Score ' + this.currentLevel.targetScore.toLocaleString() + '+ or keep more health than your opponent.'
           });
         }
       }
