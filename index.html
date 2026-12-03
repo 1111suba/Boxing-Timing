@@ -1752,6 +1752,10 @@ body {
       this.save = saveManager;
       this.ctx = null;
       this.muted = saveManager ? saveManager.isMuted() : false;
+      this.musicGain = null;
+      this.musicTimer = null;
+      this.musicStep = 0;
+      this.musicPlaying = false;
     }
 
     ensureContext() {
@@ -1764,13 +1768,109 @@ body {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(function () {});
       }
+      if (!this.musicGain && this.ctx) {
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.setValueAtTime(this.muted ? 0 : 0.28, this.ctx.currentTime);
+        const lpf = this.ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(1450, this.ctx.currentTime);
+        this.musicGain.connect(lpf);
+        lpf.connect(this.ctx.destination);
+      }
       return this.ctx;
     }
 
     toggleMute() {
       this.muted = !this.muted;
       if (this.save) this.save.setMuted(this.muted);
+      if (this.muted) {
+        this.stopMusic();
+      } else {
+        this.startMusic();
+      }
       return this.muted;
+    }
+
+    startMusic() {
+      if (this.muted || this.musicPlaying) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      if (this.musicGain) {
+        this.musicGain.gain.setValueAtTime(0.28, ctx.currentTime);
+      }
+      this.musicPlaying = true;
+      this.scheduleMusicStep();
+      this.musicTimer = setInterval(() => {
+        this.scheduleMusicStep();
+      }, 360);
+    }
+
+    stopMusic() {
+      this.musicPlaying = false;
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+      if (this.musicGain && this.ctx) {
+        this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
+      }
+    }
+
+    scheduleMusicStep() {
+      if (this.muted || !this.musicPlaying) return;
+      const ctx = this.ensureContext();
+      if (!ctx || ctx.state !== 'running' || !this.musicGain) return;
+
+      // Warm 4-bar lo-fi/arcade progression: Cmaj9 -> Am9 -> Fmaj9 -> G6
+      const chords = [
+        { bass: 130.81, pad: [261.63, 329.63, 392.0, 493.88], arp: [523.25, 659.25, 587.33, 493.88] },
+        { bass: 110.0, pad: [220.0, 261.63, 329.63, 493.88], arp: [440.0, 523.25, 659.25, 523.25] },
+        { bass: 87.31, pad: [220.0, 261.63, 349.23, 392.0], arp: [440.0, 523.25, 698.46, 587.33] },
+        { bass: 98.0, pad: [246.94, 293.66, 392.0, 440.0], arp: [493.88, 587.33, 659.25, 587.33] }
+      ];
+
+      const stepInBar = this.musicStep % 8;
+      const barIndex = Math.floor(this.musicStep / 8) % chords.length;
+      const chord = chords[barIndex];
+      const now = ctx.currentTime;
+
+      // Warm chord pad on beat 0 of each bar
+      if (stepInBar === 0) {
+        for (let i = 0; i < chord.pad.length; i += 1) {
+          this.playMusicNote(chord.pad[i], 2.55, 'sine', 0.045, now);
+        }
+      }
+
+      // Soft warm bass pulse on beats 0 and 4
+      if (stepInBar === 0 || stepInBar === 4) {
+        this.playMusicNote(chord.bass, 0.9, 'triangle', 0.075, now);
+      }
+
+      // Gentle melodic pluck arpeggio
+      if (stepInBar % 2 === 0 || stepInBar === 5) {
+        const note = chord.arp[stepInBar % chord.arp.length];
+        this.playMusicNote(note, 0.42, 'sine', 0.048, now);
+      }
+
+      this.musicStep = (this.musicStep + 1) % 32;
+    }
+
+    playMusicNote(freq, duration, type, volume, startTime) {
+      const ctx = this.ctx;
+      if (!ctx || !this.musicGain) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(this.musicGain);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.05);
     }
 
     playTone(freq, endFreq, duration, type, volume, delay) {
@@ -5100,7 +5200,20 @@ body {
       this.bindResize();
       this.resizeCanvas();
       this.hud.setMuteLabel(this.audio.muted);
+      this.bindFirstAudioUnlock();
       this.openTitle();
+    }
+
+    bindFirstAudioUnlock() {
+      const unlock = () => {
+        if (!this.audio.muted) {
+          this.audio.startMusic();
+        }
+        window.removeEventListener('pointerdown', unlock);
+        window.removeEventListener('keydown', unlock);
+      };
+      window.addEventListener('pointerdown', unlock);
+      window.addEventListener('keydown', unlock);
     }
 
     bindResize() {
