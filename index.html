@@ -779,6 +779,58 @@ body {
   color: var(--accent-gold);
 }
 
+.settings-card {
+  width: min(100%, 500px);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  background: rgba(7, 10, 19, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.setting-row b {
+  display: block;
+  font-size: 13px;
+  color: var(--text-main);
+}
+
+.setting-row small {
+  display: block;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.setting-toggle {
+  min-width: 96px;
+  text-align: center;
+}
+
+.setting-toggle.is-on {
+  border-color: rgba(56, 242, 155, 0.72);
+  color: #baffde;
+  background: linear-gradient(180deg, rgba(22, 92, 62, 0.92) 0%, rgba(10, 42, 30, 0.96) 100%);
+}
+
+.btn-danger-confirm {
+  border-color: rgba(255, 79, 109, 0.85);
+  color: #ffd5dc;
+  background: linear-gradient(180deg, rgba(145, 28, 48, 0.92) 0%, rgba(72, 12, 24, 0.96) 100%);
+}
+
 .howto-card {
   width: min(100%, 520px);
 }
@@ -1703,11 +1755,22 @@ body {
 (function (G) {
   'use strict';
 
+  function createDefaultSettings() {
+    return {
+      musicEnabled: true,
+      sfxEnabled: true,
+      screenShake: true,
+      timingAssist: 'easy',
+      showActionButtons: true
+    };
+  }
+
   function createDefaultSave() {
     return {
       unlockedLevel: 1,
       muted: false,
       tutorialDismissed: false,
+      settings: createDefaultSettings(),
       levels: {
         1: { bestScore: 0, stars: 0, cleared: false },
         2: { bestScore: 0, stars: 0, cleared: false },
@@ -1735,6 +1798,7 @@ body {
           unlockedLevel: Math.max(1, Math.min(5, Number(parsed.unlockedLevel) || 1)),
           muted: Boolean(parsed.muted),
           tutorialDismissed: Boolean(parsed.tutorialDismissed),
+          settings: Object.assign(createDefaultSettings(), parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}),
           levels: { ...fallback.levels }
         };
 
@@ -1829,6 +1893,29 @@ body {
       if (stars >= 1) return 'CHALLENGER';
       return 'ROOKIE';
     }
+
+    getSettings() {
+      if (!this.data.settings) {
+        this.data.settings = createDefaultSettings();
+      }
+      return this.data.settings;
+    }
+
+    updateSetting(key, value) {
+      const settings = this.getSettings();
+      settings[key] = value;
+      this.save();
+      return settings;
+    }
+
+    resetProgress() {
+      const preservedMuted = this.data.muted;
+      const preservedSettings = Object.assign(createDefaultSettings(), this.getSettings());
+      this.data = createDefaultSave();
+      this.data.muted = preservedMuted;
+      this.data.settings = preservedSettings;
+      this.save();
+    }
   }
 
   G.SaveManager = SaveManager;
@@ -1847,10 +1934,25 @@ body {
       this.save = saveManager;
       this.ctx = null;
       this.muted = saveManager ? saveManager.isMuted() : false;
+      const s = saveManager ? saveManager.getSettings() : null;
+      this.musicEnabled = s ? s.musicEnabled !== false : true;
+      this.sfxEnabled = s ? s.sfxEnabled !== false : true;
       this.musicGain = null;
       this.musicTimer = null;
       this.musicStep = 0;
       this.musicPlaying = false;
+    }
+
+    syncSettings() {
+      if (!this.save) return;
+      const s = this.save.getSettings();
+      this.musicEnabled = s.musicEnabled !== false;
+      this.sfxEnabled = s.sfxEnabled !== false;
+      if (this.muted || !this.musicEnabled) {
+        this.stopMusic();
+      } else if (this.ctx) {
+        this.startMusic();
+      }
     }
 
     ensureContext() {
@@ -1865,7 +1967,7 @@ body {
       }
       if (!this.musicGain && this.ctx) {
         this.musicGain = this.ctx.createGain();
-        this.musicGain.gain.setValueAtTime(this.muted ? 0 : 0.28, this.ctx.currentTime);
+        this.musicGain.gain.setValueAtTime(this.muted || !this.musicEnabled ? 0 : 0.28, this.ctx.currentTime);
         const lpf = this.ctx.createBiquadFilter();
         lpf.type = 'lowpass';
         lpf.frequency.setValueAtTime(1450, this.ctx.currentTime);
@@ -1878,7 +1980,7 @@ body {
     toggleMute() {
       this.muted = !this.muted;
       if (this.save) this.save.setMuted(this.muted);
-      if (this.muted) {
+      if (this.muted || !this.musicEnabled) {
         this.stopMusic();
       } else {
         this.startMusic();
@@ -1887,7 +1989,7 @@ body {
     }
 
     startMusic() {
-      if (this.muted || this.musicPlaying) return;
+      if (this.muted || !this.musicEnabled || this.musicPlaying) return;
       const ctx = this.ensureContext();
       if (!ctx) return;
       if (this.musicGain) {
@@ -1969,6 +2071,7 @@ body {
     }
 
     playTone(freq, endFreq, duration, type, volume, delay) {
+      if (!this.sfxEnabled) return;
       const ctx = this.ensureContext();
       if (!ctx) return;
       const t = type || 'sine';
@@ -1995,6 +2098,7 @@ body {
     }
 
     playNoise(duration, filterFreq, volume, delay) {
+      if (!this.sfxEnabled) return;
       const ctx = this.ensureContext();
       if (!ctx) return;
       const vol = volume == null ? 0.2 : volume;
@@ -2354,6 +2458,7 @@ body {
       this.confetti = [];
       this.shakeTime = 0;
       this.shakeIntensity = 0;
+      this.shakeEnabled = true;
       this.flashAlpha = 0;
       this.flashColor = '#ffffff';
     }
@@ -2365,10 +2470,12 @@ body {
       this.confetti.length = 0;
       this.shakeTime = 0;
       this.shakeIntensity = 0;
+      this.shakeEnabled = true;
       this.flashAlpha = 0;
     }
 
     triggerShake(intensity, duration) {
+      if (!this.shakeEnabled) return;
       const i = intensity == null ? 6 : intensity;
       const d = duration == null ? 0.16 : duration;
       this.shakeIntensity = Math.max(this.shakeIntensity, i);
@@ -4474,6 +4581,11 @@ body {
       this.comboRemaining = 0;
       this.phase = 1;
       this.pendingComboGap = 0;
+      this.timingScale = 1.0;
+    }
+
+    setTimingScale(scale) {
+      this.timingScale = scale || 1.0;
     }
 
     reset(level) {
@@ -4591,7 +4703,8 @@ body {
 
       const ai = level.ai;
       const type = this.pickAttackType(ai);
-      const telegraph = ai.telegraphDuration * mods.speedScale * (isFollowUp ? 0.92 : 1.0);
+      const tScale = this.timingScale || 1.0;
+      const telegraph = ai.telegraphDuration * mods.speedScale * tScale * (isFollowUp ? 0.92 : 1.0);
       const cueY = type === CUE_TYPES.LOW ? player.y - 102 : player.y - 148;
 
       opponent.setState(FIGHTER_STATES.WINDUP, telegraph, { attackLane: type });
@@ -4600,9 +4713,9 @@ body {
         y: cueY,
         type: type,
         telegraphDuration: telegraph,
-        perfectWindow: ai.perfectWindow,
-        goodWindow: ai.goodWindow,
-        lateWindow: ai.lateWindow,
+        perfectWindow: ai.perfectWindow * tScale,
+        goodWindow: ai.goodWindow * tScale,
+        lateWindow: ai.lateWindow * tScale,
         damage: ai.attackDamage,
         isComboFollowUp: isFollowUp
       });
@@ -4915,6 +5028,7 @@ body {
               <span class="career-pill">★ ${opts.totalStars} / 15</span>
               <span class="career-pill">PTS ${(opts.totalScore || 0).toLocaleString()}</span>
               <button type="button" class="hud-btn ${opts.muted ? 'is-muted' : ''}" id="btnTitleMute" title="Mute / Unmute Audio (M)">${opts.muted ? '🔇 MUTED' : '🔊 MUTE'}</button>
+              <button type="button" class="hud-btn" id="btnTitleSettings" title="Game Settings">⚙️ SETTINGS</button>
             </div>
           </div>
 
@@ -4978,6 +5092,9 @@ body {
           const nowMuted = this.callbacks.onToggleMute();
           this.syncMuteButtons(nowMuted);
         }
+      });
+      document.getElementById('btnTitleSettings').addEventListener('click', () => {
+        if (this.callbacks.onOpenSettings) this.callbacks.onOpenSettings('title');
       });
     }
 
@@ -5106,6 +5223,7 @@ body {
               <button type="button" class="btn btn-primary" id="btnPauseResume">RESUME</button>
               <button type="button" class="btn btn-secondary" id="btnPauseRestart">RESTART</button>
               <button type="button" class="btn btn-ghost" id="btnPauseMute">${opts.muted ? '🔇 MUTED' : '🔊 MUTE'}</button>
+              <button type="button" class="btn btn-ghost" id="btnPauseSettings">⚙️ SETTINGS</button>
               <button type="button" class="btn btn-ghost" id="btnPauseLevels">LEVEL SELECT</button>
             </div>
           </div>
@@ -5124,9 +5242,121 @@ body {
           this.syncMuteButtons(nowMuted);
         }
       });
+      document.getElementById('btnPauseSettings').addEventListener('click', () => {
+        if (this.callbacks.onOpenSettings) this.callbacks.onOpenSettings('pause');
+      });
       document.getElementById('btnPauseLevels').addEventListener('click', () => {
         if (this.callbacks.onLevelSelect) this.callbacks.onLevelSelect();
       });
+    }
+
+    showSettings(opts) {
+      if (!this.root) return;
+      this.root.classList.add('is-blocking');
+      let s = Object.assign({}, opts.settings);
+      let confirmReset = false;
+
+      const renderModal = () => {
+        this.root.innerHTML = `
+          <div class="modal-backdrop">
+            <div class="modal-card settings-card">
+              <div class="modal-tag">PREFERENCES</div>
+              <h2 class="modal-title">SETTINGS</h2>
+
+              <div class="settings-list">
+                <div class="setting-row">
+                  <div>
+                    <b>Background Music</b>
+                    <small>Soft arcade synth loop</small>
+                  </div>
+                  <button type="button" class="hud-btn setting-toggle ${s.musicEnabled ? 'is-on' : 'is-muted'}" data-key="musicEnabled">
+                    ${s.musicEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <b>Sound Effects</b>
+                    <small>Bell, blocks, punches &amp; crowd</small>
+                  </div>
+                  <button type="button" class="hud-btn setting-toggle ${s.sfxEnabled ? 'is-on' : 'is-muted'}" data-key="sfxEnabled">
+                    ${s.sfxEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <b>Screen Shake</b>
+                    <small>Camera shake on heavy hits</small>
+                  </div>
+                  <button type="button" class="hud-btn setting-toggle ${s.screenShake ? 'is-on' : 'is-muted'}" data-key="screenShake">
+                    ${s.screenShake ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <b>Timing Window</b>
+                    <small>Extra Easy slows rings by 25%</small>
+                  </div>
+                  <button type="button" class="hud-btn setting-toggle ${s.timingAssist === 'extraEasy' ? 'is-on' : ''}" data-key="timingAssist">
+                    ${s.timingAssist === 'extraEasy' ? 'EXTRA EASY' : 'EASY'}
+                  </button>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <b>On-Screen Buttons</b>
+                    <small>Show BLOCK / DODGE / COUNTER</small>
+                  </div>
+                  <button type="button" class="hud-btn setting-toggle ${s.showActionButtons ? 'is-on' : 'is-muted'}" data-key="showActionButtons">
+                    ${s.showActionButtons ? 'SHOW' : 'HIDE'}
+                  </button>
+                </div>
+              </div>
+
+              <div class="modal-actions">
+                <button type="button" class="btn btn-primary" id="btnSettingsDone">DONE</button>
+                <button type="button" class="btn btn-ghost ${confirmReset ? 'btn-danger-confirm' : ''}" id="btnResetSave">
+                  ${confirmReset ? 'CONFIRM RESET?' : 'RESET PROGRESS'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        this.root.querySelectorAll('.setting-toggle').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.key;
+            const nextVal = key === 'timingAssist'
+              ? (s.timingAssist === 'extraEasy' ? 'easy' : 'extraEasy')
+              : !s[key];
+            if (this.callbacks.onUpdateSetting) {
+              s = this.callbacks.onUpdateSetting(key, nextVal);
+            } else {
+              s[key] = nextVal;
+            }
+            renderModal();
+          });
+        });
+
+        document.getElementById('btnSettingsDone').addEventListener('click', () => {
+          if (opts.onDone) opts.onDone();
+        });
+
+        document.getElementById('btnResetSave').addEventListener('click', () => {
+          if (!confirmReset) {
+            confirmReset = true;
+            renderModal();
+            return;
+          }
+          confirmReset = false;
+          if (this.callbacks.onResetProgress) this.callbacks.onResetProgress();
+          if (opts.onDone) opts.onDone();
+        });
+      };
+
+      renderModal();
     }
 
     renderStars(stars) {
@@ -5389,6 +5619,21 @@ body {
           const muted = this.audio.toggleMute();
           this.hud.setMuteLabel(muted);
           return muted;
+        },
+        onOpenSettings: (returnTo) => {
+          this.audio.playUiClick();
+          this.openSettings(returnTo);
+        },
+        onUpdateSetting: (key, value) => {
+          this.audio.playUiClick();
+          this.save.updateSetting(key, value);
+          this.applySettings();
+          return this.save.getSettings();
+        },
+        onResetProgress: () => {
+          this.audio.playUiClick();
+          this.save.resetProgress();
+          this.applySettings();
         }
       });
 
@@ -5410,9 +5655,36 @@ body {
 
       this.bindResize();
       this.resizeCanvas();
+      this.applySettings();
       this.hud.setMuteLabel(this.audio.muted);
       this.bindFirstAudioUnlock();
       this.openTitle();
+    }
+
+    applySettings() {
+      const s = this.save.getSettings();
+      this.audio.syncSettings();
+      this.effects.shakeEnabled = s.screenShake !== false;
+      this.ai.setTimingScale(s.timingAssist === 'extraEasy' ? 1.25 : 1.0);
+      if (this.mode === 'playing') {
+        this.input.setActionBarMode(s.showActionButtons !== false, this.currentLevel.requireExactLane);
+      }
+    }
+
+    openSettings(returnTo) {
+      const target = returnTo || 'title';
+      this.screens.showSettings({
+        settings: this.save.getSettings(),
+        returnTo: target,
+        onDone: () => {
+          this.audio.playUiClick();
+          if (target === 'pause') {
+            this.screens.showPause({ level: this.currentLevel, muted: this.audio.muted });
+          } else {
+            this.openTitle();
+          }
+        }
+      });
     }
 
     bindFirstAudioUnlock() {
@@ -5495,7 +5767,8 @@ body {
 
       const beginPlay = () => {
         this.mode = 'playing';
-        this.input.setActionBarMode(true, this.currentLevel.requireExactLane);
+        const showBtns = this.save.getSettings().showActionButtons !== false;
+        this.input.setActionBarMode(showBtns, this.currentLevel.requireExactLane);
         this.audio.playBell();
         this.hud.showPhaseBanner('ROUND ' + this.currentLevel.id, this.currentLevel.name.toUpperCase());
         if (this.currentLevel.tutorial && !this.tutorialDismissed) {
@@ -5526,7 +5799,8 @@ body {
       if (this.mode !== 'paused') return;
       this.screens.hideAll();
       this.mode = 'playing';
-      this.input.setActionBarMode(true, this.currentLevel.requireExactLane);
+      const showBtns = this.save.getSettings().showActionButtons !== false;
+      this.input.setActionBarMode(showBtns, this.currentLevel.requireExactLane);
       this.input.clear();
     }
 
