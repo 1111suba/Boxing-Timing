@@ -4,7 +4,970 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>G0209: Boxing Timing</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+:root {
+  --bg-deep: #090b12;
+  --bg-panel: rgba(13, 17, 29, 0.88);
+  --border-glow: rgba(255, 255, 255, 0.14);
+  --text-main: #f5f7ff;
+  --text-muted: #98a4c2;
+  --accent-gold: #ffd147;
+  --accent-cyan: #2ae8ff;
+  --accent-coral: #ff4f6d;
+  --accent-mint: #38f29b;
+  --font-ui: "Segoe UI", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+  --font-display: "Arial Black", "Impact", "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, #161d34 0%, var(--bg-deep) 75%);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  user-select: none;
+}
+
+.app-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.stage-wrapper {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.canvas-frame {
+  position: relative;
+  width: min(100%, 1120px, calc((100vh - 24px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0d101c;
+  border: 2px solid var(--border-glow);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.overlay-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.touch-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 10px 16px;
+  z-index: 15;
+}
+
+.touch-layer.is-active {
+  display: flex;
+}
+
+.touch-group {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  appearance: none;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  background: rgba(11, 15, 28, 0.82);
+  color: var(--text-main);
+  border-radius: 12px;
+  padding: 8px 14px;
+  min-width: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.touch-btn:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(22, 30, 54, 0.9);
+}
+
+.touch-btn.is-pressed,
+.touch-btn:active {
+  transform: scale(0.93);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.touch-btn.is-highlighted {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 20px rgba(255, 209, 71, 0.72);
+  transform: translateY(-2px);
+}
+
+.touch-block-any {
+  min-width: 112px;
+  border-color: rgba(255, 209, 71, 0.55);
+}
+
+.touch-block-high {
+  border-color: rgba(42, 232, 255, 0.6);
+}
+
+.touch-block-low {
+  border-color: rgba(255, 107, 74, 0.6);
+}
+
+.touch-counter {
+  min-width: 98px;
+  border-color: rgba(255, 209, 71, 0.75);
+  background: rgba(54, 42, 12, 0.84);
+}
+
+.touch-dodge {
+  border-color: rgba(155, 140, 255, 0.55);
+}
+
+.touch-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+
+.touch-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* HUD Layer */
+.hud-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 14px 18px;
+  position: relative;
+}
+
+.hud-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 14px;
+}
+
+.fighter-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fighter-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.fighter-hp-text {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.bar-track {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(8, 11, 20, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.bar-hp-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bar-trail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(255, 232, 160, 0.72);
+  border-radius: 999px;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+}
+
+.bar-trail-right {
+  left: auto;
+  right: 0;
+}
+
+.bar-fill {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  transition: width 0.14s ease-out;
+  border-radius: 999px;
+}
+
+.bar-player-hp {
+  background: linear-gradient(90deg, #1b9cff 0%, #2ae8ff 100%);
+}
+
+.bar-opponent-hp {
+  background: linear-gradient(90deg, #ff4f6d 0%, #ff934f 100%);
+}
+
+.stamina-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.stamina-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-mint);
+}
+
+.bar-stamina {
+  flex: 1;
+  height: 8px;
+}
+
+.bar-stamina-fill {
+  background: linear-gradient(90deg, #27d980 0%, #9dff6b 100%);
+}
+
+.bar-stamina-fill.is-low {
+  background: linear-gradient(90deg, #ff4f6d 0%, #ffae4f 100%);
+}
+
+.hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.level-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(10, 14, 26, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-gold);
+}
+
+.hud-readouts {
+  display: flex;
+  gap: 10px;
+}
+
+.readout-box {
+  background: rgba(9, 13, 24, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 4px 12px;
+  min-width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.readout-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.readout-value {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+
+.readout-value.is-urgent {
+  color: var(--accent-coral);
+  animation: pulseUrgent 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes pulseUrgent {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+.combo-pill,
+.phase-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 209, 71, 0.16);
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.phase-pill {
+  align-self: flex-end;
+  background: rgba(194, 109, 255, 0.18);
+  border-color: #c26dff;
+  color: #e7c6ff;
+}
+
+.grade-banner {
+  position: absolute;
+  left: 50%;
+  top: 96px;
+  transform: translateX(-50%);
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+.hud-utility-bar {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 2px;
+  pointer-events: none;
+  z-index: 16;
+}
+
+.hud-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 17, 32, 0.85);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.hud-btn:hover {
+  border-color: var(--accent-gold);
+  background: rgba(25, 34, 58, 0.95);
+}
+
+.hud-btn:active {
+  transform: scale(0.95);
+}
+
+.hud-btn.is-muted {
+  color: var(--accent-coral);
+  border-color: rgba(255, 79, 109, 0.5);
+}
+
+.coach-tip {
+  align-self: center;
+  margin-top: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(9, 13, 24, 0.84);
+  border: 1.5px solid rgba(42, 232, 255, 0.65);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.coach-tip b {
+  color: var(--accent-gold);
+}
+
+.phase-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  padding: 12px 28px;
+  border-radius: 14px;
+  background: rgba(9, 12, 22, 0.9);
+  border: 2px solid var(--accent-gold);
+  box-shadow: 0 0 32px rgba(255, 209, 71, 0.35);
+  pointer-events: none;
+}
+
+.phase-banner.is-animating {
+  animation: bannerPop 1.85s ease forwards;
+}
+
+.phase-banner-title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--accent-gold);
+  letter-spacing: 0.08em;
+}
+
+.phase-banner-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+@keyframes bannerPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.82); }
+  16% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  75% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -55%) scale(0.96); }
+}
+
+/* Screen Overlays & Modals */
+#screenLayer.is-blocking {
+  pointer-events: auto;
+  z-index: 25;
+}
+
+.modal-backdrop {
+  width: 100%;
+  height: 100%;
+  background: rgba(6, 9, 17, 0.76);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeSlideIn 0.22s ease-out;
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.modal-card {
+  width: min(100%, 470px);
+  background: linear-gradient(180deg, #161d33 0%, #0d1222 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  padding: 24px 26px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.modal-win {
+  border-color: rgba(255, 209, 71, 0.6);
+}
+
+.modal-champion {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 42px rgba(255, 209, 71, 0.38), 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+
+.modal-lose {
+  border-color: rgba(255, 79, 109, 0.55);
+}
+
+.modal-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 209, 71, 0.14);
+  color: var(--accent-gold);
+  margin-bottom: 10px;
+}
+
+.tag-lose {
+  background: rgba(255, 79, 109, 0.16);
+  color: var(--accent-coral);
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.modal-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.stars-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.star {
+  font-size: 30px;
+  color: rgba(255, 255, 255, 0.16);
+  transition: transform 0.2s ease;
+}
+
+.star.is-earned {
+  color: var(--accent-gold);
+  text-shadow: 0 0 18px rgba(255, 209, 71, 0.7);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.stat-cell {
+  background: rgba(7, 10, 19, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-cell span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.stat-cell b {
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn {
+  appearance: none;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #ffd147 0%, #ff9933 100%);
+  color: #10131e;
+  box-shadow: 0 8px 22px rgba(255, 180, 50, 0.35);
+}
+
+.btn-secondary {
+  background: rgba(42, 232, 255, 0.16);
+  color: var(--accent-cyan);
+  border: 1.5px solid rgba(42, 232, 255, 0.55);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.transition-curtain {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 45%, rgba(26, 36, 68, 0.96) 0%, rgba(7, 10, 18, 0.98) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: curtainFade 1.35s ease forwards;
+}
+
+.transition-card {
+  text-align: center;
+  max-width: 540px;
+}
+
+.transition-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--accent-cyan);
+  margin-bottom: 6px;
+}
+
+.transition-title {
+  font-family: var(--font-display);
+  font-size: 38px;
+  color: var(--accent-gold);
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.transition-vs {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 10px;
+}
+
+.transition-vs span {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.transition-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+@keyframes curtainFade {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Title & Level Select Screens */
+.title-screen {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 35%, rgba(20, 30, 56, 0.45) 0%, rgba(7, 10, 18, 0.84) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.title-card {
+  width: min(100%, 600px);
+  background: rgba(12, 17, 31, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+  padding: 26px 28px;
+  text-align: center;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.title-badges {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.badge-id {
+  background: rgba(42, 232, 255, 0.16);
+  border-color: rgba(42, 232, 255, 0.5);
+  color: var(--accent-cyan);
+}
+
+.badge-genre {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+}
+
+.badge-stars {
+  background: rgba(255, 209, 71, 0.14);
+  border-color: rgba(255, 209, 71, 0.5);
+  color: var(--accent-gold);
+}
+
+.game-logo {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5vw, 48px);
+  letter-spacing: 0.05em;
+  line-height: 1.05;
+  margin-bottom: 8px;
+}
+
+.game-logo span {
+  color: var(--accent-gold);
+  text-shadow: 0 0 26px rgba(255, 209, 71, 0.4);
+}
+
+.game-tagline {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.controls-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.ctrl-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ctrl-chip b {
+  color: var(--accent-cyan);
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn-lg {
+  padding: 12px 24px;
+  font-size: 14px;
+}
+
+.level-select-panel {
+  width: min(100%, 760px);
+  max-height: 100%;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #151c33 0%, #0c1020 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  padding: 16px 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 9px;
+}
+
+.level-card {
+  appearance: none;
+  text-align: left;
+  background-color: rgba(16, 22, 40, 0.92);
+  background-size: cover;
+  background-position: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.level-card.is-unlocked:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-gold);
+  box-shadow: 0 8px 22px rgba(255, 209, 71, 0.22);
+}
+
+.level-card.is-locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.level-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.level-num {
+  color: var(--accent-cyan);
+  letter-spacing: 0.08em;
+}
+
+.level-stars {
+  color: var(--accent-gold);
+  letter-spacing: 1px;
+}
+
+.level-card-name {
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.level-card-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.level-card-foot {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-mint);
+}
+
+.level-card.is-locked .level-card-foot {
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 6px;
+  }
+
+  .hud-container {
+    padding: 8px 10px;
+  }
+
+  .hud-top {
+    gap: 8px;
+  }
+
+  .fighter-meta {
+    font-size: 10px;
+  }
+
+  .level-badge {
+    font-size: 9px;
+    padding: 3px 8px;
+  }
+
+  .readout-box {
+    min-width: 64px;
+    padding: 3px 7px;
+  }
+
+  .readout-value {
+    font-size: 13px;
+  }
+
+  .touch-btn {
+    min-width: 68px;
+    padding: 7px 10px;
+    border-radius: 10px;
+  }
+
+  .touch-block-any {
+    min-width: 86px;
+  }
+
+  .touch-title {
+    font-size: 11px;
+  }
+
+  .touch-sub {
+    font-size: 9px;
+  }
+
+  .coach-tip {
+    font-size: 11px;
+    padding: 4px 12px;
+  }
+
+  .hud-utility-bar {
+    padding-bottom: 50px;
+  }
+}
+
+  </style>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -13,11 +976,3826 @@
         <canvas id="gameCanvas" width="960" height="540"></canvas>
         <div id="hudLayer" class="overlay-layer"></div>
         <div id="screenLayer" class="overlay-layer"></div>
-        <div id="touchLayer" class="touch-layer" aria-label="Touch Controls"></div>
+        <div id="touchLayer" class="touch-layer" aria-label="Action Controls"></div>
       </div>
     </main>
   </div>
 
-  <script type="module" src="js/game.js"></script>
+  <script>
+/* === js/config.js === */
+/**
+ * G0209: Boxing Timing — Global Configuration & Constants
+ * Tuned for Easy, fair, and immediately learnable gameplay.
+ */
+(function (G) {
+  'use strict';
+
+  G.GAME_META = {
+    id: 'G0209',
+    title: 'G0209: Boxing Timing',
+    genre: 'Sports',
+    difficulty: 'Easy',
+    description: 'Block and counter attacks using visual timing cues.'
+  };
+
+  G.CANVAS_WIDTH = 960;
+  G.CANVAS_HEIGHT = 540;
+  G.FIXED_DT = 1 / 60;
+  G.MAX_FRAME_DELTA = 0.1;
+  G.STORAGE_KEY = 'g0209_boxing_timing_save_v1';
+
+  G.GRADES = {
+    PERFECT: {
+      id: 'PERFECT',
+      label: 'PERFECT!',
+      score: 250,
+      color: '#ffd147',
+      counterMultiplier: 1.55,
+      staminaGain: 18
+    },
+    GOOD: {
+      id: 'GOOD',
+      label: 'GOOD!',
+      score: 150,
+      color: '#38f29b',
+      counterMultiplier: 1.2,
+      staminaGain: 12
+    },
+    LATE: {
+      id: 'LATE',
+      label: 'OK!',
+      score: 80,
+      color: '#2ae8ff',
+      counterMultiplier: 1.0,
+      staminaGain: 6
+    },
+    MISS: {
+      id: 'MISS',
+      label: 'MISS',
+      score: 0,
+      color: '#ff4f6d',
+      counterMultiplier: 0,
+      staminaGain: -14
+    },
+    DODGE: {
+      id: 'DODGE',
+      label: 'SLIP!',
+      score: 120,
+      color: '#9b8cff',
+      counterMultiplier: 1.05,
+      staminaGain: 10
+    },
+    FEINT_BAITED: {
+      id: 'FEINT_BAITED',
+      label: 'NICE HOLD!',
+      score: 180,
+      color: '#c6ff5e',
+      counterMultiplier: 1.15,
+      staminaGain: 12
+    }
+  };
+
+  G.COMBO_TIERS = [
+    { minCombo: 0, mult: 1.0 },
+    { minCombo: 3, mult: 1.5 },
+    { minCombo: 6, mult: 2.0 },
+    { minCombo: 10, mult: 2.5 },
+    { minCombo: 15, mult: 3.0 }
+  ];
+
+  G.CUE_TYPES = {
+    STANDARD: 'standard',
+    HIGH: 'high',
+    LOW: 'low',
+    FEINT: 'feint'
+  };
+
+  G.CUE_VISUALS = {
+    standard: {
+      color: '#ffd147',
+      ringColor: '#fff2a6',
+      shape: 'circle',
+      label: 'BLOCK!'
+    },
+    high: {
+      color: '#2ae8ff',
+      ringColor: '#b5f7ff',
+      shape: 'diamond',
+      label: 'HIGH ▲'
+    },
+    low: {
+      color: '#ff6b4a',
+      ringColor: '#ffc4b5',
+      shape: 'chevron',
+      label: 'LOW ▼'
+    },
+    feint: {
+      color: '#c26dff',
+      ringColor: '#f0d4ff',
+      shape: 'dashed',
+      label: 'WAIT!'
+    }
+  };
+
+  G.FIGHTER_DEFAULTS = {
+    playerMaxHp: 100,
+    playerMaxStamina: 100,
+    staminaRegenPerSec: 14,
+    staminaBlockMissCost: 16,
+    staminaCounterMissCost: 10,
+    blockDuration: 0.4,
+    dodgeDuration: 0.38,
+    counterAnimDuration: 0.32,
+    hitStunDuration: 0.26,
+    baseCounterDamage: 18
+  };
+
+  G.KEY_BINDINGS = {
+    blockHigh: ['KeyA', 'ArrowLeft'],
+    blockLow: ['KeyD', 'ArrowRight'],
+    counter: ['Space', 'KeyW', 'ArrowUp'],
+    dodge: ['KeyS', 'ArrowDown'],
+    pause: ['Escape', 'KeyP'],
+    restart: ['KeyR']
+  };
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/storage.js === */
+/**
+ * Safe localStorage persistence for progress, scores, stars, and mute state.
+ */
+(function (G) {
+  'use strict';
+
+  function createDefaultSave() {
+    return {
+      unlockedLevel: 1,
+      muted: false,
+      tutorialDismissed: false,
+      levels: {
+        1: { bestScore: 0, stars: 0, cleared: false },
+        2: { bestScore: 0, stars: 0, cleared: false },
+        3: { bestScore: 0, stars: 0, cleared: false },
+        4: { bestScore: 0, stars: 0, cleared: false },
+        5: { bestScore: 0, stars: 0, cleared: false }
+      }
+    };
+  }
+
+  class SaveManager {
+    constructor() {
+      this.data = this.load();
+    }
+
+    load() {
+      const fallback = createDefaultSave();
+      try {
+        const raw = window.localStorage.getItem(G.STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return fallback;
+
+        const merged = {
+          unlockedLevel: Math.max(1, Math.min(5, Number(parsed.unlockedLevel) || 1)),
+          muted: Boolean(parsed.muted),
+          tutorialDismissed: Boolean(parsed.tutorialDismissed),
+          levels: { ...fallback.levels }
+        };
+
+        if (parsed.levels && typeof parsed.levels === 'object') {
+          for (let id = 1; id <= 5; id += 1) {
+            const entry = parsed.levels[id];
+            if (entry && typeof entry === 'object') {
+              merged.levels[id] = {
+                bestScore: Math.max(0, Number(entry.bestScore) || 0),
+                stars: Math.max(0, Math.min(3, Number(entry.stars) || 0)),
+                cleared: Boolean(entry.cleared)
+              };
+            }
+          }
+        }
+        return merged;
+      } catch (_err) {
+        return fallback;
+      }
+    }
+
+    save() {
+      try {
+        window.localStorage.setItem(G.STORAGE_KEY, JSON.stringify(this.data));
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    recordLevelWin(levelId, score, stars, totalLevels) {
+      const total = totalLevels || 5;
+      const entry = this.data.levels[levelId] || { bestScore: 0, stars: 0, cleared: false };
+      entry.cleared = true;
+      entry.bestScore = Math.max(entry.bestScore, Math.floor(score));
+      entry.stars = Math.max(entry.stars, Math.max(1, Math.min(3, stars)));
+      this.data.levels[levelId] = entry;
+
+      if (levelId >= this.data.unlockedLevel && levelId < total) {
+        this.data.unlockedLevel = levelId + 1;
+      }
+      this.save();
+    }
+
+    isUnlocked(levelId) {
+      return levelId <= this.data.unlockedLevel;
+    }
+
+    getLevelRecord(levelId) {
+      return this.data.levels[levelId] || { bestScore: 0, stars: 0, cleared: false };
+    }
+
+    setMuted(muted) {
+      this.data.muted = Boolean(muted);
+      this.save();
+    }
+
+    isMuted() {
+      return this.data.muted;
+    }
+
+    getTotalStars() {
+      let total = 0;
+      for (let id = 1; id <= 5; id += 1) {
+        total += this.getLevelRecord(id).stars;
+      }
+      return total;
+    }
+  }
+
+  G.SaveManager = SaveManager;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/audio.js === */
+/**
+ * Procedural WebAudio synthesizer for G0209: Boxing Timing.
+ */
+(function (G) {
+  'use strict';
+
+  class AudioEngine {
+    constructor(saveManager) {
+      this.save = saveManager;
+      this.ctx = null;
+      this.muted = saveManager ? saveManager.isMuted() : false;
+    }
+
+    ensureContext() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(function () {});
+      }
+      return this.ctx;
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.save) this.save.setMuted(this.muted);
+      return this.muted;
+    }
+
+    playTone(freq, endFreq, duration, type, volume, delay) {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const t = type || 'sine';
+      const vol = volume == null ? 0.2 : volume;
+      const d = delay || 0;
+
+      const now = ctx.currentTime + d;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = t;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    playNoise(duration, filterFreq, volume, delay) {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const vol = volume == null ? 0.2 : volume;
+      const d = delay || 0;
+      const now = ctx.currentTime + d;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i += 1) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(filterFreq, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + duration + 0.02);
+    }
+
+    playBell() {
+      this.playTone(980, 960, 0.7, 'triangle', 0.22, 0);
+      this.playTone(1470, 1450, 0.55, 'sine', 0.14, 0);
+      this.playTone(980, 960, 0.65, 'triangle', 0.18, 0.18);
+    }
+
+    playTelegraph(type) {
+      if (type === 'feint') {
+        this.playTone(540, 390, 0.14, 'triangle', 0.1);
+      } else if (type === 'high') {
+        this.playTone(620, 880, 0.12, 'sine', 0.11);
+      } else if (type === 'low') {
+        this.playTone(360, 260, 0.13, 'sine', 0.12);
+      } else {
+        this.playTone(480, 640, 0.12, 'sine', 0.1);
+      }
+    }
+
+    playBlock(isPerfect) {
+      this.playNoise(0.08, isPerfect ? 1800 : 1200, 0.22);
+      this.playTone(isPerfect ? 720 : 480, isPerfect ? 1080 : 620, 0.14, 'triangle', 0.18);
+    }
+
+    playCounterHit() {
+      this.playNoise(0.14, 900, 0.32);
+      this.playTone(210, 62, 0.2, 'sawtooth', 0.26);
+      this.playTone(660, 990, 0.16, 'triangle', 0.15, 0.03);
+    }
+
+    playPlayerHit() {
+      this.playNoise(0.14, 420, 0.28);
+      this.playTone(140, 48, 0.22, 'sawtooth', 0.24);
+    }
+
+    playDodge() {
+      this.playNoise(0.1, 2200, 0.12);
+      this.playTone(320, 520, 0.1, 'sine', 0.08);
+    }
+
+    playSwing() {
+      this.playNoise(0.09, 1500, 0.12);
+    }
+
+    playFeint() {
+      this.playTone(520, 780, 0.12, 'sine', 0.12);
+    }
+
+    playMiss() {
+      this.playTone(240, 140, 0.16, 'sawtooth', 0.12);
+    }
+
+    playKO() {
+      this.playNoise(0.28, 360, 0.34);
+      this.playTone(170, 38, 0.42, 'sawtooth', 0.28);
+      this.playBell();
+    }
+
+    playCrowdCheer() {
+      this.playNoise(0.65, 950, 0.14);
+      this.playNoise(0.55, 1650, 0.1, 0.12);
+    }
+
+    playVictoryFanfare() {
+      this.playCrowdCheer();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        this.playTone(freq, freq, 0.22, 'triangle', 0.16, idx * 0.11);
+      });
+    }
+
+    playDefeatTone() {
+      this.playTone(320, 220, 0.25, 'triangle', 0.14, 0);
+      this.playTone(220, 140, 0.35, 'triangle', 0.14, 0.22);
+    }
+
+    playUiClick() {
+      this.playTone(680, 880, 0.06, 'sine', 0.08);
+    }
+  }
+
+  G.AudioEngine = AudioEngine;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/input.js === */
+/**
+ * Unified keyboard, mouse-click, and touch input manager with clean arcade action bar.
+ */
+(function (G) {
+  'use strict';
+
+  class InputManager {
+    constructor() {
+      this.queue = [];
+      this.held = new Set();
+      this.touchButtons = new Map();
+      this.touchLayer = document.getElementById('touchLayer');
+      this.actionsEnabled = false;
+      this.requireExactLane = false;
+
+      this.onKeyDown = this.onKeyDown.bind(this);
+      this.onKeyUp = this.onKeyUp.bind(this);
+      window.addEventListener('keydown', this.onKeyDown);
+      window.addEventListener('keyup', this.onKeyUp);
+      this.buildActionBar(false);
+    }
+
+    onKeyDown(event) {
+      if (event.repeat) return;
+      const code = event.code;
+      this.held.add(code);
+
+      const action = this.mapCodeToAction(code);
+      if (action) {
+        if (code === 'Space' || code.indexOf('Arrow') === 0) {
+          event.preventDefault();
+        }
+        this.enqueue(action);
+      }
+    }
+
+    onKeyUp(event) {
+      this.held.delete(event.code);
+    }
+
+    mapCodeToAction(code) {
+      const entries = Object.entries(G.KEY_BINDINGS);
+      for (let i = 0; i < entries.length; i += 1) {
+        if (entries[i][1].indexOf(code) !== -1) {
+          return entries[i][0];
+        }
+      }
+      return null;
+    }
+
+    buildActionBar(requireExactLane) {
+      if (!this.touchLayer) return;
+      this.requireExactLane = Boolean(requireExactLane);
+      this.touchButtons.clear();
+
+      const blockButtons = this.requireExactLane
+        ? `
+          <button type="button" class="touch-btn touch-block-high" data-action="blockHigh">
+            <span class="touch-title">HIGH ▲</span>
+            <span class="touch-sub">A / ←</span>
+          </button>
+          <button type="button" class="touch-btn touch-block-low" data-action="blockLow">
+            <span class="touch-title">LOW ▼</span>
+            <span class="touch-sub">D / →</span>
+          </button>
+        `
+        : `
+          <button type="button" class="touch-btn touch-block-any" data-action="blockHigh">
+            <span class="touch-title">BLOCK</span>
+            <span class="touch-sub">A / D / CLICK</span>
+          </button>
+        `;
+
+      this.touchLayer.innerHTML = `
+        <div class="touch-group touch-left">
+          ${blockButtons}
+        </div>
+        <div class="touch-group touch-right">
+          <button type="button" class="touch-btn touch-dodge" data-action="dodge">
+            <span class="touch-title">DODGE</span>
+            <span class="touch-sub">S / ↓</span>
+          </button>
+          <button type="button" class="touch-btn touch-counter" data-action="counter">
+            <span class="touch-title">COUNTER</span>
+            <span class="touch-sub">SPACE</span>
+          </button>
+        </div>
+      `;
+
+      const buttons = this.touchLayer.querySelectorAll('.touch-btn');
+      buttons.forEach((btn) => {
+        const action = btn.dataset.action;
+        this.touchButtons.set(action, btn);
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          btn.classList.add('is-pressed');
+          this.enqueue(action);
+        });
+        const release = () => btn.classList.remove('is-pressed');
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('pointerleave', release);
+      });
+    }
+
+    setActionBarMode(visible, requireExactLane) {
+      this.actionsEnabled = Boolean(visible);
+      if (requireExactLane !== undefined && Boolean(requireExactLane) !== this.requireExactLane) {
+        this.buildActionBar(requireExactLane);
+      }
+      if (!this.touchLayer) return;
+      this.touchLayer.classList.toggle('is-active', this.actionsEnabled);
+    }
+
+    updateCueHighlights(activeCue, counterWindow) {
+      if (!this.actionsEnabled) return;
+      const highBtn = this.touchButtons.get('blockHigh');
+      const lowBtn = this.touchButtons.get('blockLow');
+      const counterBtn = this.touchButtons.get('counter');
+
+      const cueReady = Boolean(activeCue && !activeCue.resolved && activeCue.type !== 'feint');
+      if (highBtn) {
+        const highlightHigh = this.requireExactLane
+          ? cueReady && activeCue.type === 'high'
+          : cueReady;
+        highBtn.classList.toggle('is-highlighted', highlightHigh);
+      }
+      if (lowBtn) {
+        lowBtn.classList.toggle('is-highlighted', cueReady && activeCue.type === 'low');
+      }
+      if (counterBtn) {
+        counterBtn.classList.toggle('is-highlighted', Boolean(counterWindow && !counterWindow.consumed));
+      }
+    }
+
+    enqueue(action) {
+      this.queue.push(action);
+    }
+
+    consumeActions() {
+      if (this.queue.length === 0) return [];
+      const actions = this.queue.slice();
+      this.queue.length = 0;
+      return actions;
+    }
+
+    clear() {
+      this.queue.length = 0;
+    }
+
+    destroy() {
+      window.removeEventListener('keydown', this.onKeyDown);
+      window.removeEventListener('keyup', this.onKeyUp);
+    }
+  }
+
+  G.InputManager = InputManager;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/collision.js === */
+/**
+ * Hitbox and hurtbox collision geometry helpers for sprite combat.
+ */
+(function (G) {
+  'use strict';
+
+  function rectsOverlap(a, b) {
+    if (!a || !b || !a.active || !b.active) return false;
+    return (
+      a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y
+    );
+  }
+
+  function getOverlapCenter(a, b) {
+    const x1 = Math.max(a.x, b.x);
+    const y1 = Math.max(a.y, b.y);
+    const x2 = Math.min(a.x + a.w, b.x + b.w);
+    const y2 = Math.min(a.y + a.h, b.y + b.h);
+    return {
+      x: (x1 + x2) * 0.5,
+      y: (y1 + y2) * 0.5
+    };
+  }
+
+  function createBox(x, y, w, h, active) {
+    return {
+      x: x || 0,
+      y: y || 0,
+      w: w || 0,
+      h: h || 0,
+      active: active !== false
+    };
+  }
+
+  function checkAttackCollision(attackerHitbox, defenderHurtbox, defenderGuardbox, isBlocking) {
+    if (!attackerHitbox || !attackerHitbox.active) {
+      return { hit: false, blocked: false, point: null };
+    }
+
+    if (isBlocking && defenderGuardbox && rectsOverlap(attackerHitbox, defenderGuardbox)) {
+      return {
+        hit: false,
+        blocked: true,
+        point: getOverlapCenter(attackerHitbox, defenderGuardbox)
+      };
+    }
+
+    if (defenderHurtbox && rectsOverlap(attackerHitbox, defenderHurtbox)) {
+      return {
+        hit: true,
+        blocked: false,
+        point: getOverlapCenter(attackerHitbox, defenderHurtbox)
+      };
+    }
+
+    return { hit: false, blocked: false, point: null };
+  }
+
+  G.rectsOverlap = rectsOverlap;
+  G.getOverlapCenter = getOverlapCenter;
+  G.createBox = createBox;
+  G.checkAttackCollision = checkAttackCollision;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/particles.js === */
+/**
+ * Visual effects manager: particles, shockwave rings, floating grade text, screen flash & shake.
+ */
+(function (G) {
+  'use strict';
+
+  class EffectsManager {
+    constructor() {
+      this.particles = [];
+      this.rings = [];
+      this.floatingTexts = [];
+      this.confetti = [];
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
+      this.flashAlpha = 0;
+      this.flashColor = '#ffffff';
+    }
+
+    clear() {
+      this.particles.length = 0;
+      this.rings.length = 0;
+      this.floatingTexts.length = 0;
+      this.confetti.length = 0;
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
+      this.flashAlpha = 0;
+    }
+
+    triggerShake(intensity, duration) {
+      const i = intensity == null ? 6 : intensity;
+      const d = duration == null ? 0.16 : duration;
+      this.shakeIntensity = Math.max(this.shakeIntensity, i);
+      this.shakeTime = Math.max(this.shakeTime, d);
+    }
+
+    triggerFlash(color, alpha) {
+      this.flashColor = color || '#ffffff';
+      this.flashAlpha = Math.max(this.flashAlpha, alpha == null ? 0.25 : alpha);
+    }
+
+    spawnImpactBurst(x, y, color, count, speed) {
+      const c = color || '#ffd147';
+      const n = count || 14;
+      const spd = speed || 260;
+      for (let i = 0; i < n; i += 1) {
+        const angle = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.45;
+        const mag = spd * (0.45 + Math.random() * 0.65);
+        this.particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * mag,
+          vy: Math.sin(angle) * mag - 40,
+          size: 2.5 + Math.random() * 4.5,
+          color: c,
+          alpha: 1,
+          life: 0.28 + Math.random() * 0.22,
+          maxLife: 0.5,
+          gravity: 420
+        });
+      }
+      this.rings.push({
+        x: x,
+        y: y,
+        radius: 10,
+        maxRadius: 68,
+        color: c,
+        alpha: 0.9,
+        life: 0.26,
+        maxLife: 0.26,
+        lineWidth: 4
+      });
+    }
+
+    spawnFloatingText(x, y, text, color, scale) {
+      this.floatingTexts.push({
+        x: x,
+        y: y,
+        vy: -54,
+        text: text,
+        color: color || '#ffd147',
+        scale: scale || 1,
+        life: 0.85,
+        maxLife: 0.85
+      });
+    }
+
+    spawnConfetti(width, count) {
+      const n = count || 70;
+      const palette = ['#ffd147', '#2ae8ff', '#ff4f6d', '#38f29b', '#c26dff', '#ffffff'];
+      for (let i = 0; i < n; i += 1) {
+        this.confetti.push({
+          x: Math.random() * width,
+          y: -20 - Math.random() * 180,
+          vx: (Math.random() - 0.5) * 90,
+          vy: 90 + Math.random() * 140,
+          w: 6 + Math.random() * 6,
+          h: 4 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 8,
+          color: palette[i % palette.length],
+          life: 3.8,
+          maxLife: 3.8
+        });
+      }
+    }
+
+    update(dt) {
+      if (this.shakeTime > 0) {
+        this.shakeTime = Math.max(0, this.shakeTime - dt);
+        if (this.shakeTime === 0) this.shakeIntensity = 0;
+      }
+
+      if (this.flashAlpha > 0) {
+        this.flashAlpha = Math.max(0, this.flashAlpha - dt * 1.9);
+      }
+
+      for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+        const p = this.particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        p.vy += p.gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.alpha = Math.max(0, p.life / p.maxLife);
+      }
+
+      for (let i = this.rings.length - 1; i >= 0; i -= 1) {
+        const r = this.rings[i];
+        r.life -= dt;
+        if (r.life <= 0) {
+          this.rings.splice(i, 1);
+          continue;
+        }
+        const t = 1 - r.life / r.maxLife;
+        r.radius = 10 + (r.maxRadius - 10) * (1 - Math.pow(1 - t, 3));
+        r.alpha = 1 - t;
+      }
+
+      for (let i = this.floatingTexts.length - 1; i >= 0; i -= 1) {
+        const f = this.floatingTexts[i];
+        f.life -= dt;
+        if (f.life <= 0) {
+          this.floatingTexts.splice(i, 1);
+          continue;
+        }
+        f.y += f.vy * dt;
+        f.vy *= 0.94;
+      }
+
+      for (let i = this.confetti.length - 1; i >= 0; i -= 1) {
+        const c = this.confetti[i];
+        c.life -= dt;
+        if (c.life <= 0) {
+          this.confetti.splice(i, 1);
+          continue;
+        }
+        c.x += c.vx * dt + Math.sin(c.life * 5) * 14 * dt;
+        c.y += c.vy * dt;
+        c.rot += c.vRot * dt;
+      }
+    }
+
+    getShakeOffset() {
+      if (this.shakeTime <= 0 || this.shakeIntensity <= 0) {
+        return { x: 0, y: 0 };
+      }
+      const mag = this.shakeIntensity * Math.min(1, this.shakeTime / 0.14);
+      return {
+        x: (Math.random() * 2 - 1) * mag,
+        y: (Math.random() * 2 - 1) * mag
+      };
+    }
+
+    render(ctx, width, height) {
+      for (const r of this.rings) {
+        ctx.save();
+        ctx.globalAlpha = r.alpha;
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = r.lineWidth;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const p of this.particles) {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const c of this.confetti) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, c.life / 0.7);
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
+        ctx.restore();
+      }
+
+      for (const f of this.floatingTexts) {
+        const progress = 1 - f.life / f.maxLife;
+        const alpha = progress < 0.7 ? 1 : 1 - (progress - 0.7) / 0.3;
+        const pop = progress < 0.15 ? 0.8 + (progress / 0.15) * 0.32 : 1.12 - progress * 0.12;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.translate(f.x, f.y);
+        ctx.scale(f.scale * pop, f.scale * pop);
+        ctx.font = '900 22px "Arial Black", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(7, 10, 18, 0.9)';
+        ctx.strokeText(f.text, 0, 0);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, 0, 0);
+        ctx.restore();
+      }
+
+      if (this.flashAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = this.flashAlpha;
+        ctx.fillStyle = this.flashColor;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+    }
+  }
+
+  G.EffectsManager = EffectsManager;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/levels.js === */
+/**
+ * Data-driven level configuration for all 5 G0209: Boxing Timing arenas.
+ */
+(function (G) {
+  'use strict';
+
+  const CUE_TYPES = G.CUE_TYPES;
+
+  G.LEVELS = [
+    {
+      id: 1,
+      name: 'Gym Warm-Up',
+      subtitle: 'Easy Timing Clinic',
+      description: 'Learn block, counter, and dodge timing with large visual cues and no timer pressure.',
+      theme: 'gym',
+      bgImage: 'assets/backgrounds/level1-gym.jpg',
+      hasTimer: false,
+      timeLimit: 0,
+      tutorial: true,
+      requireExactLane: false,
+      useStamina: false,
+      shiftingStage: false,
+      spotlights: false,
+      targetScore: 900,
+      starThresholds: [800, 1500, 2400],
+      opponent: {
+        name: 'COACH VANCE',
+        title: 'Gym Mentor',
+        hp: 75,
+        scale: 1.0,
+        skin: '#c98664',
+        skinShade: '#a46444',
+        hair: '#2a2f42',
+        trunks: '#e85d3f',
+        trunksTrim: '#ffd147',
+        glove: '#ff784f',
+        gloveCuff: '#291a19',
+        boots: '#2d232a',
+        headgear: '#3b82f6'
+      },
+      ai: {
+        telegraphDuration: 1.35,
+        perfectWindow: 0.28,
+        goodWindow: 0.48,
+        lateWindow: 0.64,
+        attackDamage: 7,
+        minDelay: 1.4,
+        maxDelay: 2.0,
+        comboChance: 0,
+        maxComboLen: 1,
+        feintChance: 0,
+        allowedTypes: [CUE_TYPES.STANDARD]
+      },
+      palette: {
+        skyTop: '#261b30',
+        skyBottom: '#4b2a34',
+        accent: '#ffd147',
+        mat: '#2b3954',
+        ropes: '#ff7043'
+      }
+    },
+    {
+      id: 2,
+      name: 'Shifting Ring',
+      subtitle: 'Moving Ring & 75s Clock',
+      description: 'The ring shifts gently while a 75s countdown ticks. Block & counter to win!',
+      theme: 'warehouse',
+      bgImage: 'assets/backgrounds/level2-warehouse.jpg',
+      hasTimer: true,
+      timeLimit: 75,
+      tutorial: false,
+      requireExactLane: false,
+      useStamina: false,
+      shiftingStage: true,
+      spotlights: false,
+      targetScore: 1600,
+      starThresholds: [1400, 2400, 3500],
+      opponent: {
+        name: 'MARCO "PISTON" CRUZ',
+        title: 'Dockyard Striker',
+        hp: 95,
+        scale: 1.02,
+        skin: '#cf8b66',
+        skinShade: '#a66544',
+        hair: '#141926',
+        trunks: '#0ea5e9',
+        trunksTrim: '#facc15',
+        glove: '#38bdf8',
+        gloveCuff: '#0f172a',
+        boots: '#0f172a',
+        headgear: null,
+        accessory: 'mohawk'
+      },
+      ai: {
+        telegraphDuration: 1.15,
+        perfectWindow: 0.24,
+        goodWindow: 0.42,
+        lateWindow: 0.56,
+        attackDamage: 9,
+        minDelay: 1.15,
+        maxDelay: 1.7,
+        comboChance: 0.2,
+        maxComboLen: 2,
+        feintChance: 0,
+        allowedTypes: [CUE_TYPES.STANDARD]
+      },
+      palette: {
+        skyTop: '#10182b',
+        skyBottom: '#1c2b48',
+        accent: '#38bdf8',
+        mat: '#22314d',
+        ropes: '#38bdf8'
+      }
+    },
+    {
+      id: 3,
+      name: 'Rhythm Sparring',
+      subtitle: 'Combos & Feints',
+      description: 'Block 2–3 hit rhythm combos, and wait when you see a purple WAIT! feint cue.',
+      theme: 'club',
+      bgImage: 'assets/backgrounds/level3-club.jpg',
+      hasTimer: true,
+      timeLimit: 80,
+      tutorial: false,
+      requireExactLane: false,
+      useStamina: false,
+      shiftingStage: false,
+      spotlights: false,
+      targetScore: 2300,
+      starThresholds: [2100, 3400, 4800],
+      opponent: {
+        name: 'KORA "TEMPO" LIN',
+        title: 'Rhythm Tactician',
+        hp: 115,
+        scale: 0.99,
+        skin: '#e0a482',
+        skinShade: '#b87d5c',
+        hair: '#1f1636',
+        trunks: '#a855f7',
+        trunksTrim: '#f472b6',
+        glove: '#c084fc',
+        gloveCuff: '#2e1065',
+        boots: '#2e1065',
+        headgear: null,
+        accessory: 'visor'
+      },
+      ai: {
+        telegraphDuration: 1.0,
+        perfectWindow: 0.22,
+        goodWindow: 0.38,
+        lateWindow: 0.5,
+        attackDamage: 10,
+        minDelay: 1.0,
+        maxDelay: 1.55,
+        comboChance: 0.6,
+        maxComboLen: 3,
+        feintChance: 0.22,
+        allowedTypes: [CUE_TYPES.STANDARD, CUE_TYPES.FEINT]
+      },
+      palette: {
+        skyTop: '#170d2e',
+        skyBottom: '#34154a',
+        accent: '#c084fc',
+        mat: '#2b1b42',
+        ropes: '#e879f9'
+      }
+    },
+    {
+      id: 4,
+      name: 'Spotlight Showdown',
+      subtitle: 'High ▲ & Low ▼ Guards',
+      description: 'Match HIGH ▲ (cyan) and LOW ▼ (coral) cues under sweeping arena spotlights!',
+      theme: 'spotlight',
+      bgImage: 'assets/backgrounds/level4-spotlight.jpg',
+      hasTimer: true,
+      timeLimit: 85,
+      tutorial: false,
+      requireExactLane: true,
+      useStamina: false,
+      shiftingStage: true,
+      spotlights: true,
+      targetScore: 3000,
+      starThresholds: [2700, 4400, 6000],
+      opponent: {
+        name: 'DANTE "PRISM" MERCER',
+        title: 'Showtime Striker',
+        hp: 135,
+        scale: 1.03,
+        skin: '#b87654',
+        skinShade: '#8f5539',
+        hair: '#141824',
+        trunks: '#f43f5e',
+        trunksTrim: '#fde047',
+        glove: '#fb7185',
+        gloveCuff: '#4c0519',
+        boots: '#4c0519',
+        headgear: null,
+        accessory: 'pompadour'
+      },
+      ai: {
+        telegraphDuration: 0.96,
+        perfectWindow: 0.21,
+        goodWindow: 0.36,
+        lateWindow: 0.48,
+        attackDamage: 11,
+        minDelay: 0.95,
+        maxDelay: 1.45,
+        comboChance: 0.65,
+        maxComboLen: 3,
+        feintChance: 0.16,
+        allowedTypes: [CUE_TYPES.HIGH, CUE_TYPES.LOW, CUE_TYPES.FEINT]
+      },
+      palette: {
+        skyTop: '#0b1021',
+        skyBottom: '#1d1c3d',
+        accent: '#2ae8ff',
+        mat: '#1d2642',
+        ropes: '#ffd147'
+      }
+    },
+    {
+      id: 5,
+      name: 'Regional Champion',
+      subtitle: 'Title Bout • Focus Meter',
+      description: 'Defeat Champion Viktor Hale! Clean blocks & counters restore your Focus bar.',
+      theme: 'champion',
+      bgImage: 'assets/backgrounds/level5-champion.jpg',
+      hasTimer: true,
+      timeLimit: 95,
+      tutorial: false,
+      requireExactLane: true,
+      useStamina: true,
+      shiftingStage: true,
+      spotlights: true,
+      bossPhases: true,
+      targetScore: 4000,
+      starThresholds: [3600, 5600, 7800],
+      opponent: {
+        name: 'VIKTOR "APEX" HALE',
+        title: 'Regional Champion',
+        hp: 165,
+        scale: 1.07,
+        skin: '#d99974',
+        skinShade: '#ae6f4d',
+        hair: '#111521',
+        trunks: '#111827',
+        trunksTrim: '#ffd147',
+        glove: '#ffd147',
+        gloveCuff: '#1f2937',
+        boots: '#111827',
+        headgear: null,
+        accessory: 'crown'
+      },
+      ai: {
+        telegraphDuration: 0.88,
+        perfectWindow: 0.19,
+        goodWindow: 0.34,
+        lateWindow: 0.45,
+        attackDamage: 12,
+        minDelay: 0.86,
+        maxDelay: 1.35,
+        comboChance: 0.75,
+        maxComboLen: 3,
+        feintChance: 0.2,
+        allowedTypes: [CUE_TYPES.HIGH, CUE_TYPES.LOW, CUE_TYPES.FEINT]
+      },
+      palette: {
+        skyTop: '#160918',
+        skyBottom: '#331227',
+        accent: '#ffd147',
+        mat: '#2b182d',
+        ropes: '#ffd147'
+      }
+    }
+  ];
+
+  G.getLevelById = function (levelId) {
+    return G.LEVELS.find(function (lvl) { return lvl.id === levelId; }) || G.LEVELS[0];
+  };
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/arena.js === */
+/**
+ * Parallax arena renderer: bespoke 16:9 arena illustrations, dynamic lighting,
+ * animated crowd silhouettes, spotlights, shifting ring mat, and braided ropes.
+ */
+(function (G) {
+  'use strict';
+
+  class ArenaRenderer {
+    constructor() {
+      this.time = 0;
+      this.shiftX = 0;
+      this.shiftY = 0;
+      this.ropeWave = 0;
+      this.bgCache = new Map();
+      this.dustMotes = Array.from({ length: 22 }, function (_, i) {
+        return {
+          x: (i * 137) % G.CANVAS_WIDTH,
+          y: (i * 89) % (G.CANVAS_HEIGHT * 0.72),
+          r: 1.2 + (i % 3) * 0.9,
+          speed: 8 + (i % 5) * 4,
+          phase: i * 0.7
+        };
+      });
+      this.preloadBackgrounds();
+    }
+
+    preloadBackgrounds() {
+      for (const lvl of G.LEVELS) {
+        if (!lvl.bgImage || this.bgCache.has(lvl.bgImage)) continue;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = lvl.bgImage;
+        this.bgCache.set(lvl.bgImage, img);
+      }
+    }
+
+    reset() {
+      this.shiftX = 0;
+      this.shiftY = 0;
+      this.ropeWave = 0;
+    }
+
+    update(dt, level) {
+      this.time += dt;
+      if (level && level.shiftingStage) {
+        this.shiftX = Math.sin(this.time * 1.15) * 28;
+        this.shiftY = Math.sin(this.time * 2.3) * 5;
+        this.ropeWave = Math.sin(this.time * 3.1) * 6;
+      } else {
+        this.shiftX *= 0.9;
+        this.shiftY *= 0.9;
+        this.ropeWave *= 0.9;
+      }
+    }
+
+    getFighterStageOffset() {
+      return { dx: this.shiftX * 0.65, dy: this.shiftY * 0.6 };
+    }
+
+    renderBackground(ctx, level) {
+      const pal = level.palette;
+      const sky = ctx.createLinearGradient(0, 0, 0, G.CANVAS_HEIGHT);
+      sky.addColorStop(0, pal.skyTop);
+      sky.addColorStop(1, pal.skyBottom);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, G.CANVAS_WIDTH, G.CANVAS_HEIGHT);
+
+      const img = level.bgImage ? this.bgCache.get(level.bgImage) : null;
+      if (img && img.complete && img.naturalWidth > 0) {
+        this.drawIllustratedBackdrop(ctx, img);
+      }
+
+      if (level.theme === 'gym') {
+        this.drawGymAtmosphere(ctx);
+      } else if (level.theme === 'warehouse') {
+        this.drawWarehouseAtmosphere(ctx);
+      } else if (level.theme === 'club') {
+        this.drawClubAtmosphere(ctx);
+      } else if (level.theme === 'spotlight' || level.theme === 'champion') {
+        this.drawStadiumAtmosphere(ctx, level);
+      }
+    }
+
+    drawIllustratedBackdrop(ctx, img) {
+      ctx.save();
+      const scale = 1.05;
+      const drawW = G.CANVAS_WIDTH * scale;
+      const drawH = G.CANVAS_HEIGHT * scale;
+      const parallaxX = -this.shiftX * 0.16;
+      const parallaxY = -this.shiftY * 0.12;
+      const drawX = (G.CANVAS_WIDTH - drawW) * 0.5 + parallaxX;
+      const drawY = (G.CANVAS_HEIGHT - drawH) * 0.5 + parallaxY;
+
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      const vignette = ctx.createRadialGradient(
+        G.CANVAS_WIDTH * 0.5,
+        G.CANVAS_HEIGHT * 0.48,
+        G.CANVAS_WIDTH * 0.22,
+        G.CANVAS_WIDTH * 0.5,
+        G.CANVAS_HEIGHT * 0.5,
+        G.CANVAS_WIDTH * 0.72
+      );
+      vignette.addColorStop(0, 'rgba(6, 9, 18, 0.08)');
+      vignette.addColorStop(1, 'rgba(5, 8, 16, 0.56)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, G.CANVAS_WIDTH, G.CANVAS_HEIGHT);
+
+      const hudShade = ctx.createLinearGradient(0, 0, 0, 120);
+      hudShade.addColorStop(0, 'rgba(6, 9, 18, 0.62)');
+      hudShade.addColorStop(1, 'rgba(6, 9, 18, 0)');
+      ctx.fillStyle = hudShade;
+      ctx.fillRect(0, 0, G.CANVAS_WIDTH, 120);
+      ctx.restore();
+    }
+
+    drawGymAtmosphere(ctx) {
+      ctx.save();
+      for (const m of this.dustMotes) {
+        const mx = (m.x + this.time * m.speed * 0.4) % G.CANVAS_WIDTH;
+        const my = m.y + Math.sin(this.time * 1.4 + m.phase) * 10;
+        const alpha = 0.25 + 0.35 * Math.abs(Math.sin(this.time * 1.8 + m.phase));
+        ctx.fillStyle = `rgba(255, 224, 150, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawWarehouseAtmosphere(ctx) {
+      ctx.save();
+      const pulse = 0.35 + 0.35 * Math.sin(this.time * 4.5);
+      ctx.fillStyle = `rgba(56, 189, 248, ${pulse * 0.28})`;
+      ctx.fillRect(0, 342 + this.shiftY, G.CANVAS_WIDTH, 4);
+      ctx.restore();
+    }
+
+    drawClubAtmosphere(ctx) {
+      ctx.save();
+      const barCount = 24;
+      const barWidth = G.CANVAS_WIDTH / barCount;
+      for (let i = 0; i < barCount; i += 1) {
+        const wave = Math.abs(Math.sin(this.time * 4.6 + i * 0.55));
+        const h = 28 + wave * 92;
+        const grad = ctx.createLinearGradient(0, 355 - h, 0, 355);
+        grad.addColorStop(0, 'rgba(232, 121, 249, 0.28)');
+        grad.addColorStop(1, 'rgba(139, 92, 246, 0.02)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(i * barWidth + 6, 355 - h, barWidth - 12, h);
+      }
+      ctx.restore();
+    }
+
+    drawStadiumAtmosphere(ctx, level) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 10, 20, 0.72)';
+      for (let x = 18; x < G.CANVAS_WIDTH; x += 26) {
+        const cy = 344 + ((x * 17) % 10) + Math.sin(this.time * 3.4 + x) * 2.5;
+        ctx.beginPath();
+        ctx.arc(x, cy, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x - 9, cy + 7, 18, 28);
+      }
+
+      if (level.spotlights) {
+        for (let i = 0; i < 3; i += 1) {
+          const originX = 180 + i * 300;
+          const sweep = Math.sin(this.time * (1.2 + i * 0.35) + i * 2.1) * 165;
+          const beamGrad = ctx.createLinearGradient(originX, 0, originX + sweep, 410);
+          const beamColor =
+            level.theme === 'champion'
+              ? i === 1
+                ? 'rgba(255, 214, 92, 0.2)'
+                : 'rgba(255, 130, 82, 0.14)'
+              : i === 1
+                ? 'rgba(255, 209, 71, 0.18)'
+                : 'rgba(42, 232, 255, 0.15)';
+          beamGrad.addColorStop(0, beamColor);
+          beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = beamGrad;
+          ctx.beginPath();
+          ctx.moveTo(originX - 16, 0);
+          ctx.lineTo(originX + 16, 0);
+          ctx.lineTo(originX + sweep + 115, 420);
+          ctx.lineTo(originX + sweep - 115, 420);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        const flashPulse = Math.max(0, Math.sin(this.time * 7.5));
+        if (flashPulse > 0.74) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(flashPulse - 0.74) * 1.7})`;
+          ctx.beginPath();
+          ctx.arc(150 + ((Math.floor(this.time * 3) * 197) % 660), 322, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    renderRing(ctx, level) {
+      const pal = level.palette;
+      const matY = 374 + this.shiftY;
+      const leftX = 72 + this.shiftX * 0.45;
+      const rightX = G.CANVAS_WIDTH - 72 + this.shiftX * 0.45;
+
+      const apronGrad = ctx.createLinearGradient(0, matY + 56, 0, G.CANVAS_HEIGHT);
+      apronGrad.addColorStop(0, '#171f35');
+      apronGrad.addColorStop(1, '#090d18');
+      ctx.fillStyle = apronGrad;
+      ctx.fillRect(0, matY + 56, G.CANVAS_WIDTH, G.CANVAS_HEIGHT - (matY + 56));
+
+      ctx.fillStyle = pal.accent;
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(0, matY + 56, G.CANVAS_WIDTH, 3);
+      ctx.globalAlpha = 1;
+
+      const matGrad = ctx.createLinearGradient(0, matY - 40, 0, matY + 64);
+      matGrad.addColorStop(0, '#1b243b');
+      matGrad.addColorStop(0.55, pal.mat);
+      matGrad.addColorStop(1, '#12192b');
+      ctx.fillStyle = matGrad;
+      ctx.beginPath();
+      ctx.moveTo(leftX + 36, matY - 38);
+      ctx.lineTo(rightX - 36, matY - 38);
+      ctx.lineTo(rightX + 30, matY + 64);
+      ctx.lineTo(leftX - 30, matY + 64);
+      ctx.closePath();
+      ctx.fill();
+
+      const sheen = ctx.createRadialGradient(
+        G.CANVAS_WIDTH * 0.5 + this.shiftX * 0.45,
+        matY + 12,
+        20,
+        G.CANVAS_WIDTH * 0.5 + this.shiftX * 0.45,
+        matY + 12,
+        280
+      );
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+      sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheen;
+      ctx.fill();
+
+      ctx.save();
+      ctx.strokeStyle = level.shiftingStage ? 'rgba(56, 189, 248, 0.34)' : 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(G.CANVAS_WIDTH * 0.5 + this.shiftX * 0.45, matY + 14, 125, 26, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      this.drawCornerPost(ctx, leftX + 22, matY - 125, '#2ae8ff');
+      this.drawCornerPost(ctx, rightX - 22, matY - 125, '#ff4f6d');
+
+      for (let r = 0; r < 3; r += 1) {
+        const ry = matY - 110 + r * 36;
+        const wave = (r % 2 === 0 ? 1 : -1) * this.ropeWave;
+
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(leftX + 24, ry + 2);
+        ctx.quadraticCurveTo(G.CANVAS_WIDTH * 0.5 + this.shiftX * 0.5, ry + wave + 2, rightX - 24, ry + 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.ropes;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(leftX + 24, ry);
+        ctx.quadraticCurveTo(G.CANVAS_WIDTH * 0.5 + this.shiftX * 0.5, ry + wave, rightX - 24, ry);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(leftX + 24, ry - 1.2);
+        ctx.quadraticCurveTo(G.CANVAS_WIDTH * 0.5 + this.shiftX * 0.5, ry + wave - 1.2, rightX - 24, ry - 1.2);
+        ctx.stroke();
+      }
+    }
+
+    drawCornerPost(ctx, x, topY, color) {
+      ctx.fillStyle = '#141b2d';
+      ctx.fillRect(x - 6, topY, 12, 132);
+
+      const padGrad = ctx.createLinearGradient(x - 12, topY, x + 12, topY);
+      padGrad.addColorStop(0, color);
+      padGrad.addColorStop(1, '#182238');
+      ctx.fillStyle = padGrad;
+      ctx.beginPath();
+      ctx.roundRect(x - 12, topY + 12, 24, 82, 8);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+
+  G.ArenaRenderer = ArenaRenderer;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/fighter.js === */
+/**
+ * Original procedural canvas boxer entity with smooth tweened animation states.
+ */
+(function (G) {
+  'use strict';
+
+  const FIGHTER_STATES = {
+    IDLE: 'idle',
+    WINDUP: 'windup',
+    PUNCH: 'punch',
+    FEINT: 'feint',
+    BLOCK: 'block',
+    DODGE: 'dodge',
+    COUNTER: 'counter',
+    HIT: 'hit',
+    KO: 'ko',
+    VICTORY: 'victory'
+  };
+
+  class Boxer {
+    constructor(options) {
+      this.isPlayer = Boolean(options.isPlayer);
+      this.name = options.name || (this.isPlayer ? 'KAI "PULSE" RENO' : 'CHALLENGER');
+      this.baseX = options.x || 300;
+      this.baseY = options.y || 386;
+      this.x = this.baseX;
+      this.y = this.baseY;
+      this.facing = this.isPlayer ? 1 : -1;
+      this.scale = options.scale || 1;
+
+      this.maxHp = options.maxHp || G.FIGHTER_DEFAULTS.playerMaxHp;
+      this.hp = this.maxHp;
+      this.maxStamina = G.FIGHTER_DEFAULTS.playerMaxStamina;
+      this.stamina = this.maxStamina;
+
+      this.state = FIGHTER_STATES.IDLE;
+      this.stateTimer = 0;
+      this.stateDuration = 0;
+      this.blockLane = 'high';
+      this.attackLane = 'standard';
+      this.idlePhase = this.isPlayer ? 0 : Math.PI * 0.65;
+      this.flashTimer = 0;
+      this.stageShiftX = 0;
+      this.stageShiftY = 0;
+
+      this.palette = {
+        skin: options.skin || '#d7936e',
+        skinShade: options.skinShade || '#b46f4e',
+        hair: options.hair || '#1a2138',
+        trunks: options.trunks || '#1a68ff',
+        trunksTrim: options.trunksTrim || '#ffd147',
+        glove: options.glove || '#2ae8ff',
+        gloveCuff: options.gloveCuff || '#0d2247',
+        boots: options.boots || '#16254a',
+        headgear: options.headgear || null,
+        accessory: options.accessory || (this.isPlayer ? 'headband' : null)
+      };
+
+      this.hurtbox = G.createBox(0, 0, 0, 0, true);
+      this.guardbox = G.createBox(0, 0, 0, 0, false);
+      this.hitbox = G.createBox(0, 0, 0, 0, false);
+    }
+
+    reset(hp) {
+      this.maxHp = hp == null ? this.maxHp : hp;
+      this.hp = this.maxHp;
+      this.stamina = this.maxStamina;
+      this.state = FIGHTER_STATES.IDLE;
+      this.stateTimer = 0;
+      this.stateDuration = 0;
+      this.flashTimer = 0;
+      this.stageShiftX = 0;
+      this.stageShiftY = 0;
+      this.x = this.baseX;
+      this.y = this.baseY;
+    }
+
+    setState(newState, duration, meta) {
+      this.state = newState;
+      this.stateTimer = 0;
+      this.stateDuration = duration || 0;
+      if (meta && meta.blockLane) this.blockLane = meta.blockLane;
+      if (meta && meta.attackLane) this.attackLane = meta.attackLane;
+    }
+
+    setStageShift(dx, dy) {
+      this.stageShiftX = dx;
+      this.stageShiftY = dy;
+    }
+
+    getStateProgress() {
+      if (this.stateDuration <= 0) return 0;
+      return Math.min(1, Math.max(0, this.stateTimer / this.stateDuration));
+    }
+
+    update(dt) {
+      this.idlePhase += dt * 4.4;
+      if (this.flashTimer > 0) {
+        this.flashTimer = Math.max(0, this.flashTimer - dt);
+      }
+
+      this.stateTimer += dt;
+      if (
+        this.state !== FIGHTER_STATES.IDLE &&
+        this.state !== FIGHTER_STATES.KO &&
+        this.state !== FIGHTER_STATES.VICTORY &&
+        this.stateDuration > 0 &&
+        this.stateTimer >= this.stateDuration
+      ) {
+        this.setState(FIGHTER_STATES.IDLE, 0);
+      }
+
+      const bob = Math.sin(this.idlePhase) * 4;
+      const sway = Math.cos(this.idlePhase * 0.5) * 4 * this.facing;
+      let offsetX = sway;
+      let offsetY = bob;
+
+      const p = this.getStateProgress();
+      if (this.state === FIGHTER_STATES.DODGE) {
+        const arc = Math.sin(p * Math.PI);
+        offsetX -= 46 * arc * this.facing;
+        offsetY += 18 * arc;
+      } else if (this.state === FIGHTER_STATES.COUNTER || this.state === FIGHTER_STATES.PUNCH) {
+        const lunge = Math.sin(Math.min(1, p * 1.4) * Math.PI);
+        offsetX += 38 * lunge * this.facing;
+      } else if (this.state === FIGHTER_STATES.HIT) {
+        const recoil = 1 - p;
+        offsetX -= 28 * recoil * this.facing;
+        offsetY -= 6 * recoil;
+      } else if (this.state === FIGHTER_STATES.KO) {
+        const fall = Math.min(1, this.stateTimer / 0.55);
+        offsetX -= 68 * fall * this.facing;
+        offsetY += 72 * fall;
+      }
+
+      this.x = this.baseX + this.stageShiftX + offsetX;
+      this.y = this.baseY + this.stageShiftY + offsetY;
+      this.updateCollisionBoxes();
+    }
+
+    updateCollisionBoxes() {
+      const s = this.scale;
+      const isAlive = this.state !== FIGHTER_STATES.KO;
+      const isDodging = this.state === FIGHTER_STATES.DODGE;
+
+      const bodyW = 68 * s;
+      const bodyH = 164 * s;
+      this.hurtbox.x = this.x - bodyW * 0.5;
+      this.hurtbox.y = this.y - bodyH - 12 * s;
+      this.hurtbox.w = bodyW;
+      this.hurtbox.h = bodyH;
+      this.hurtbox.active = isAlive && !isDodging;
+
+      if (this.state === FIGHTER_STATES.BLOCK) {
+        const guardW = 48 * s;
+        const guardH = 74 * s;
+        const gx = this.x + this.facing * 26 * s - guardW * 0.5;
+        const gy = this.blockLane === 'low' ? this.y - 135 * s : this.y - 185 * s;
+        this.guardbox.x = gx;
+        this.guardbox.y = gy;
+        this.guardbox.w = guardW;
+        this.guardbox.h = guardH;
+        this.guardbox.active = true;
+      } else {
+        this.guardbox.active = false;
+      }
+
+      const p = this.getStateProgress();
+      const isAttacking =
+        (this.state === FIGHTER_STATES.PUNCH || this.state === FIGHTER_STATES.COUNTER) &&
+        p >= 0.12 &&
+        p <= 0.65;
+
+      if (isAttacking) {
+        const pose = this.getPoseTransforms();
+        const gx = this.x + this.facing * pose.frontArm.x * s;
+        const gy = this.y + pose.frontArm.y * s;
+        const size = 44 * s;
+        this.hitbox.x = gx - size * 0.5;
+        this.hitbox.y = gy - size * 0.5;
+        this.hitbox.w = size;
+        this.hitbox.h = size;
+        this.hitbox.active = true;
+      } else {
+        this.hitbox.active = false;
+      }
+    }
+
+    getPoseTransforms() {
+      const bob = Math.sin(this.idlePhase);
+      const p = this.getStateProgress();
+      const pose = {
+        torsoLean: 0.08 + bob * 0.02,
+        headTilt: 0.03,
+        frontArm: { x: 40, y: -128 + bob * 3, angle: -0.35, scale: 1.04 },
+        backArm: { x: 22, y: -136 - bob * 3, angle: -0.55, scale: 0.96 },
+        gloveGlow: 0,
+        gloveGlowColor: '#ffd147'
+      };
+
+      if (this.state === FIGHTER_STATES.WINDUP) {
+        const pull = Math.sin(Math.min(1, p * 1.1) * Math.PI * 0.5);
+        const isLow = this.attackLane === 'low';
+        const isFeint = this.attackLane === 'feint';
+        pose.torsoLean = -0.18 * pull;
+        pose.headTilt = -0.08 * pull;
+        pose.frontArm = {
+          x: 16 - 32 * pull,
+          y: isLow ? -92 + 12 * pull : -134 - 10 * pull,
+          angle: isLow ? 0.35 : -0.8,
+          scale: 1.08 + 0.14 * pull
+        };
+        pose.backArm = { x: 26, y: -134, angle: -0.45, scale: 0.96 };
+        pose.gloveGlow = 0.35 + 0.65 * Math.abs(Math.sin(p * Math.PI * 3));
+        pose.gloveGlowColor = isFeint ? '#c26dff' : isLow ? '#ff6b4a' : this.attackLane === 'high' ? '#2ae8ff' : '#ffd147';
+      } else if (this.state === FIGHTER_STATES.PUNCH) {
+        const snap = p < 0.35 ? p / 0.35 : 1 - (p - 0.35) / 0.65;
+        const isLow = this.attackLane === 'low';
+        pose.torsoLean = 0.28 * snap;
+        pose.headTilt = 0.1 * snap;
+        pose.frontArm = {
+          x: 40 + 96 * snap,
+          y: isLow ? -98 : -146,
+          angle: isLow ? 0.1 : -0.08,
+          scale: 1.08 + 0.18 * snap
+        };
+        pose.backArm = { x: 10, y: -130, angle: -0.6, scale: 0.95 };
+        pose.gloveGlow = 0.85 * snap;
+        pose.gloveGlowColor = isLow ? '#ff6b4a' : this.attackLane === 'high' ? '#2ae8ff' : '#ffd147';
+      } else if (this.state === FIGHTER_STATES.FEINT) {
+        const twitch = Math.sin(p * Math.PI);
+        pose.torsoLean = 0.14 * twitch;
+        pose.frontArm = { x: 40 + 28 * twitch, y: -136, angle: -0.2, scale: 1.02 };
+        pose.gloveGlow = 0.55 * (1 - p);
+        pose.gloveGlowColor = '#c26dff';
+      } else if (this.state === FIGHTER_STATES.BLOCK) {
+        const isLow = this.blockLane === 'low';
+        pose.torsoLean = isLow ? 0.18 : 0.04;
+        pose.headTilt = 0.14;
+        pose.frontArm = {
+          x: 34,
+          y: isLow ? -102 : -154,
+          angle: isLow ? 0.35 : -1.1,
+          scale: 1.14
+        };
+        pose.backArm = {
+          x: 24,
+          y: isLow ? -108 : -150,
+          angle: isLow ? 0.2 : -1.0,
+          scale: 1.08
+        };
+        pose.gloveGlow = 0.45;
+        pose.gloveGlowColor = isLow ? '#ff6b4a' : '#2ae8ff';
+      } else if (this.state === FIGHTER_STATES.DODGE) {
+        const slip = Math.sin(p * Math.PI);
+        pose.torsoLean = -0.26 * slip;
+        pose.headTilt = 0.18 * slip;
+        pose.frontArm = { x: 26, y: -116, angle: -0.7, scale: 1.0 };
+        pose.backArm = { x: 12, y: -120, angle: -0.8, scale: 0.95 };
+      } else if (this.state === FIGHTER_STATES.COUNTER) {
+        const strike = p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7;
+        pose.torsoLean = 0.32 * strike;
+        pose.headTilt = 0.06;
+        pose.frontArm = {
+          x: 42 + 108 * strike,
+          y: -148 - 14 * strike,
+          angle: -0.28,
+          scale: 1.2 + 0.16 * strike
+        };
+        pose.backArm = { x: 14, y: -128, angle: -0.5, scale: 0.95 };
+        pose.gloveGlow = 0.95 * strike;
+        pose.gloveGlowColor = '#ffd147';
+      } else if (this.state === FIGHTER_STATES.HIT) {
+        const recoil = 1 - p;
+        pose.torsoLean = -0.3 * recoil;
+        pose.headTilt = -0.35 * recoil;
+        pose.frontArm = { x: 12, y: -110, angle: 0.4, scale: 0.98 };
+        pose.backArm = { x: -4, y: -118, angle: 0.5, scale: 0.94 };
+      } else if (this.state === FIGHTER_STATES.KO) {
+        pose.torsoLean = -0.45;
+        pose.headTilt = -0.4;
+        pose.frontArm = { x: 8, y: -90, angle: 0.8, scale: 0.95 };
+        pose.backArm = { x: -12, y: -95, angle: 0.9, scale: 0.95 };
+      } else if (this.state === FIGHTER_STATES.VICTORY) {
+        const pump = Math.sin(this.idlePhase * 1.3) * 8;
+        pose.torsoLean = -0.05;
+        pose.frontArm = { x: 28, y: -195 + pump, angle: -1.35, scale: 1.12 };
+        pose.backArm = { x: -18, y: -188 - pump, angle: -1.65, scale: 1.05 };
+        pose.gloveGlow = 0.45;
+        pose.gloveGlowColor = '#ffd147';
+      }
+
+      return pose;
+    }
+
+    render(ctx) {
+      const pose = this.getPoseTransforms();
+      ctx.save();
+      ctx.translate(this.x, this.y);
+
+      ctx.fillStyle = 'rgba(4, 7, 15, 0.44)';
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 52 * this.scale, 13 * this.scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.scale(this.facing * this.scale, this.scale);
+      if (this.state === FIGHTER_STATES.KO) {
+        const fall = Math.min(1, this.stateTimer / 0.55);
+        ctx.rotate(-1.35 * fall);
+      }
+
+      if (this.flashTimer > 0) {
+        ctx.filter = 'brightness(1.7)';
+      }
+
+      this.drawLeg(ctx, -20, -56, -28, 4, false);
+      this.drawLeg(ctx, 14, -56, 22, 8, true);
+      this.drawArmAndGlove(ctx, -10, -142, pose.backArm, false, pose);
+
+      ctx.save();
+      ctx.translate(0, -64);
+      ctx.rotate(pose.torsoLean);
+      this.drawTrunks(ctx);
+      this.drawTorso(ctx);
+      this.drawHead(ctx, pose.headTilt);
+      ctx.restore();
+
+      this.drawArmAndGlove(ctx, 18, -138, pose.frontArm, true, pose);
+
+      if (this.state === FIGHTER_STATES.BLOCK) {
+        ctx.save();
+        const shieldY = this.blockLane === 'low' ? -102 : -150;
+        ctx.strokeStyle = this.blockLane === 'low' ? 'rgba(255, 107, 74, 0.72)' : 'rgba(42, 232, 255, 0.75)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(42, shieldY, 30, -Math.PI * 0.42, Math.PI * 0.42);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (this.state === FIGHTER_STATES.PUNCH || this.state === FIGHTER_STATES.COUNTER) {
+        const p = this.getStateProgress();
+        if (p > 0.08 && p < 0.55) {
+          ctx.save();
+          ctx.strokeStyle = this.state === FIGHTER_STATES.COUNTER ? 'rgba(255, 209, 71, 0.55)' : 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          for (let i = -1; i <= 1; i += 1) {
+            ctx.beginPath();
+            ctx.moveTo(pose.frontArm.x - 58, pose.frontArm.y + i * 10);
+            ctx.lineTo(pose.frontArm.x - 16, pose.frontArm.y + i * 10);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    drawLeg(ctx, hipX, hipY, footX, footY, isFront) {
+      ctx.save();
+      ctx.strokeStyle = isFront ? this.palette.skin : this.palette.skinShade;
+      ctx.lineWidth = 17;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hipX, hipY);
+      ctx.quadraticCurveTo((hipX + footX) * 0.5 + 8, (hipY + footY) * 0.5, footX, footY - 10);
+      ctx.stroke();
+
+      ctx.fillStyle = this.palette.boots;
+      ctx.beginPath();
+      ctx.roundRect(footX - 10, footY - 18, 28, 18, 6);
+      ctx.fill();
+      ctx.fillStyle = this.palette.trunksTrim;
+      ctx.fillRect(footX - 9, footY - 17, 26, 4);
+      ctx.restore();
+    }
+
+    drawTrunks(ctx) {
+      const tGrad = ctx.createLinearGradient(-27, -14, 27, 26);
+      tGrad.addColorStop(0, this.palette.trunks);
+      tGrad.addColorStop(1, 'rgba(9, 13, 24, 0.85)');
+      ctx.fillStyle = tGrad;
+      ctx.beginPath();
+      ctx.roundRect(-27, -14, 54, 40, 8);
+      ctx.fill();
+
+      ctx.fillStyle = this.palette.trunksTrim;
+      ctx.beginPath();
+      ctx.roundRect(-28, -16, 56, 12, 4);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.roundRect(-6, -15, 14, 10, 3);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillRect(14, -4, 7, 26);
+
+      ctx.strokeStyle = 'rgba(6, 9, 18, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-27, -14, 54, 40, 8);
+      ctx.stroke();
+    }
+
+    drawTorso(ctx) {
+      const grad = ctx.createLinearGradient(-28, -94, 30, -10);
+      grad.addColorStop(0, this.palette.skin);
+      grad.addColorStop(1, this.palette.skinShade);
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      ctx.moveTo(-24, -14);
+      ctx.lineTo(-32, -84);
+      ctx.quadraticCurveTo(0, -98, 32, -84);
+      ctx.lineTo(24, -14);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(10, 14, 24, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-10, -64);
+      ctx.quadraticCurveTo(8, -58, 22, -65);
+      ctx.moveTo(-4, -44);
+      ctx.lineTo(14, -44);
+      ctx.moveTo(-2, -31);
+      ctx.lineTo(12, -31);
+      ctx.stroke();
+    }
+
+    drawHead(ctx, headTilt) {
+      ctx.save();
+      ctx.translate(4, -112);
+      ctx.rotate(headTilt);
+
+      ctx.fillStyle = this.palette.skinShade;
+      ctx.fillRect(-9, 10, 18, 16);
+
+      ctx.fillStyle = this.palette.skin;
+      ctx.beginPath();
+      ctx.roundRect(-19, -24, 38, 42, 16);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(10, 14, 24, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = this.palette.hair;
+      if (this.palette.accessory === 'mohawk') {
+        ctx.beginPath();
+        ctx.roundRect(-10, -34, 18, 20, 6);
+        ctx.fill();
+      } else if (this.palette.accessory === 'pompadour') {
+        ctx.beginPath();
+        ctx.moveTo(-18, -14);
+        ctx.quadraticCurveTo(-4, -36, 22, -22);
+        ctx.lineTo(16, -8);
+        ctx.lineTo(-19, -8);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(-2, -16, 20, Math.PI, Math.PI * 2);
+        ctx.lineTo(18, -8);
+        ctx.lineTo(-20, -6);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (this.palette.headgear) {
+        ctx.fillStyle = this.palette.headgear;
+        ctx.beginPath();
+        ctx.roundRect(-22, -26, 44, 15, 7);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(8, 12, 22, 0.6)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      } else if (this.palette.accessory === 'headband') {
+        ctx.fillStyle = this.palette.trunksTrim;
+        ctx.beginPath();
+        ctx.roundRect(-21, -17, 42, 7, 3);
+        ctx.fill();
+      } else if (this.palette.accessory === 'visor') {
+        ctx.fillStyle = 'rgba(232, 121, 249, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(1, -6, 17, 7, 3);
+        ctx.fill();
+      } else if (this.palette.accessory === 'crown') {
+        ctx.fillStyle = '#ffd147';
+        ctx.beginPath();
+        ctx.roundRect(-20, -20, 40, 8, 3);
+        ctx.fill();
+      }
+
+      if (this.palette.accessory !== 'visor') {
+        ctx.fillStyle = '#111624';
+        ctx.fillRect(3, -7, 9, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(8, -1, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111624';
+        ctx.beginPath();
+        ctx.arc(9.2, -1, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = '#1d1215';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (this.state === FIGHTER_STATES.HIT || this.state === FIGHTER_STATES.KO) {
+        ctx.arc(7, 10, 4, 0, Math.PI * 2);
+      } else {
+        ctx.moveTo(2, 9);
+        ctx.lineTo(13, 8);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawArmAndGlove(ctx, shoulderX, shoulderY, armPose, isFront, pose) {
+      ctx.save();
+      const elbowX = (shoulderX + armPose.x) * 0.5 - 10;
+      const elbowY = (shoulderY + armPose.y) * 0.5 + 18;
+
+      ctx.strokeStyle = 'rgba(9, 13, 24, 0.55)';
+      ctx.lineWidth = 17;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(shoulderX, shoulderY);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.lineTo(armPose.x, armPose.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = isFront ? this.palette.skin : this.palette.skinShade;
+      ctx.lineWidth = 13.5;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX, shoulderY);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.lineTo(armPose.x, armPose.y);
+      ctx.stroke();
+
+      ctx.translate(armPose.x, armPose.y);
+      ctx.rotate(armPose.angle);
+      ctx.scale(armPose.scale, armPose.scale);
+
+      if (pose.gloveGlow > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = pose.gloveGlow;
+        ctx.shadowColor = pose.gloveGlowColor;
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = pose.gloveGlowColor;
+        ctx.beginPath();
+        ctx.arc(4, 0, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = this.palette.gloveCuff;
+      ctx.beginPath();
+      ctx.roundRect(-16, -9, 13, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = this.palette.trunksTrim;
+      ctx.fillRect(-13, -7, 4, 14);
+
+      const gGrad = ctx.createLinearGradient(-6, -15, 22, 15);
+      gGrad.addColorStop(0, this.palette.glove);
+      gGrad.addColorStop(1, 'rgba(10, 15, 30, 0.68)');
+      ctx.fillStyle = gGrad;
+      ctx.beginPath();
+      ctx.roundRect(-6, -15, 28, 30, 12);
+      ctx.fill();
+
+      ctx.fillStyle = this.palette.glove;
+      ctx.beginPath();
+      ctx.roundRect(1, 7, 13, 10, 5);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(9, -6, 7, 4, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(7, 10, 20, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-6, -15, 28, 30, 12);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  G.FIGHTER_STATES = FIGHTER_STATES;
+  G.Boxer = Boxer;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/cue.js === */
+/**
+ * Visual timing cue system: shrinking telegraph circles, target halos, and counter windows.
+ */
+(function (G) {
+  'use strict';
+
+  const CUE_TYPES = G.CUE_TYPES;
+  const CUE_VISUALS = G.CUE_VISUALS;
+  const GRADES = G.GRADES;
+
+  class CueSystem {
+    constructor() {
+      this.activeCue = null;
+      this.counterWindow = null;
+    }
+
+    clear() {
+      this.activeCue = null;
+      this.counterWindow = null;
+    }
+
+    spawnAttackCue(opts) {
+      this.activeCue = {
+        x: opts.x,
+        y: opts.y,
+        type: opts.type || CUE_TYPES.STANDARD,
+        telegraphDuration: opts.telegraphDuration || 1.0,
+        elapsed: 0,
+        perfectWindow: opts.perfectWindow || 0.2,
+        goodWindow: opts.goodWindow || 0.34,
+        lateWindow: opts.lateWindow || 0.45,
+        damage: opts.damage || 10,
+        isComboFollowUp: Boolean(opts.isComboFollowUp),
+        resolved: false,
+        resolvedGrade: null,
+        strikeTriggered: false,
+        punchStarted: false
+      };
+    }
+
+    openCounterWindow(x, y, duration, gradeObj) {
+      this.counterWindow = {
+        x: x,
+        y: y,
+        duration: duration || 0.72,
+        elapsed: 0,
+        gradeObj: gradeObj,
+        consumed: false
+      };
+    }
+
+    update(dt) {
+      if (this.activeCue) {
+        this.activeCue.elapsed += dt;
+      }
+      if (this.counterWindow) {
+        this.counterWindow.elapsed += dt;
+        if (this.counterWindow.elapsed >= this.counterWindow.duration) {
+          this.counterWindow = null;
+        }
+      }
+    }
+
+    updatePosition(x, y) {
+      if (this.activeCue) {
+        this.activeCue.x = x;
+        this.activeCue.y = y;
+      }
+    }
+
+    getTimeRemaining() {
+      if (!this.activeCue) return 999;
+      return this.activeCue.telegraphDuration - this.activeCue.elapsed;
+    }
+
+    evaluateBlockAttempt(blockLane, requireExactLane) {
+      const cue = this.activeCue;
+      if (!cue || cue.resolved) {
+        return { hasCue: false, matched: false, grade: null, reason: 'no_cue' };
+      }
+
+      if (cue.type === CUE_TYPES.FEINT) {
+        cue.resolved = true;
+        cue.resolvedGrade = GRADES.MISS;
+        return {
+          hasCue: true,
+          matched: false,
+          feintBaited: true,
+          grade: GRADES.MISS,
+          reason: 'feint_baited'
+        };
+      }
+
+      if (requireExactLane && (cue.type === CUE_TYPES.HIGH || cue.type === CUE_TYPES.LOW)) {
+        if (cue.type !== blockLane) {
+          cue.resolved = true;
+          cue.resolvedGrade = GRADES.MISS;
+          return {
+            hasCue: true,
+            matched: false,
+            wrongLane: true,
+            grade: GRADES.MISS,
+            reason: 'wrong_lane'
+          };
+        }
+      }
+
+      const remaining = cue.telegraphDuration - cue.elapsed;
+      let grade = GRADES.MISS;
+      let matched = false;
+
+      if (remaining <= cue.perfectWindow && remaining >= -0.08) {
+        grade = GRADES.PERFECT;
+        matched = true;
+      } else if (remaining <= cue.goodWindow && remaining >= -0.12) {
+        grade = GRADES.GOOD;
+        matched = true;
+      } else if (remaining <= cue.lateWindow && remaining >= -0.18) {
+        grade = GRADES.LATE;
+        matched = true;
+      }
+
+      cue.resolved = true;
+      cue.resolvedGrade = grade;
+
+      return {
+        hasCue: true,
+        matched: matched,
+        grade: grade,
+        reason: matched ? 'blocked' : 'too_early'
+      };
+    }
+
+    consumeCounterWindow() {
+      if (!this.counterWindow || this.counterWindow.consumed) return null;
+      this.counterWindow.consumed = true;
+      const cw = this.counterWindow;
+      this.counterWindow = null;
+      return cw;
+    }
+
+    render(ctx) {
+      if (this.activeCue && !this.activeCue.resolved) {
+        this.renderAttackCue(ctx, this.activeCue);
+      }
+      if (this.counterWindow && !this.counterWindow.consumed) {
+        this.renderCounterWindow(ctx, this.counterWindow);
+      }
+    }
+
+    renderAttackCue(ctx, cue) {
+      const visual = CUE_VISUALS[cue.type] || CUE_VISUALS.standard;
+      const progress = Math.min(1.15, cue.elapsed / cue.telegraphDuration);
+      const remaining = Math.max(0, cue.telegraphDuration - cue.elapsed);
+      const targetRadius = 38;
+      const startRadius = 114;
+      const shrinkRadius = Math.max(targetRadius * 0.72, startRadius - (startRadius - targetRadius) * progress);
+
+      const inSweetSpot = remaining <= cue.goodWindow;
+      const inPerfect = remaining <= cue.perfectWindow;
+
+      ctx.save();
+      ctx.translate(cue.x, cue.y);
+
+      const pulse = 1 + Math.sin(cue.elapsed * 18) * 0.08;
+      ctx.globalAlpha = inSweetSpot ? 0.42 : 0.2;
+      ctx.fillStyle = visual.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, targetRadius * 1.38 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = inSweetSpot ? 1 : 0.8;
+      ctx.strokeStyle = inPerfect ? '#ffffff' : visual.ringColor;
+      ctx.lineWidth = inPerfect ? 5.5 : 3.2;
+
+      if (visual.shape === 'dashed') {
+        ctx.save();
+        ctx.setLineDash([8, 6]);
+        ctx.rotate(cue.elapsed * 3.2);
+        ctx.beginPath();
+        ctx.arc(0, 0, targetRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (visual.shape === 'diamond') {
+        ctx.beginPath();
+        ctx.moveTo(0, -targetRadius * 1.15);
+        ctx.lineTo(targetRadius * 1.08, 0);
+        ctx.lineTo(0, targetRadius * 1.15);
+        ctx.lineTo(-targetRadius * 1.08, 0);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (visual.shape === 'chevron') {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i += 1) {
+          const a = (Math.PI / 3) * i + Math.PI / 6;
+          const px = Math.cos(a) * targetRadius * 1.06;
+          const py = Math.sin(a) * targetRadius * 1.06;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, targetRadius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      this.drawCueGlyph(ctx, cue.type, visual.ringColor, inSweetSpot);
+
+      ctx.globalAlpha = 0.94;
+      ctx.strokeStyle = visual.color;
+      ctx.lineWidth = inSweetSpot ? 5.5 : 3.5;
+      if (visual.shape === 'dashed') {
+        ctx.setLineDash([10, 8]);
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, shrinkRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.globalAlpha = 0.96;
+      ctx.font = '800 13px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(8, 12, 22, 0.88)';
+      const labelW = 92;
+      ctx.beginPath();
+      ctx.roundRect(-labelW * 0.5, -targetRadius - 32, labelW, 22, 11);
+      ctx.fill();
+      ctx.strokeStyle = visual.color;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.fillStyle = visual.ringColor;
+      ctx.fillText(visual.label, 0, -targetRadius - 16);
+
+      ctx.restore();
+    }
+
+    drawCueGlyph(ctx, type, color, active) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.globalAlpha = active ? 1 : 0.75;
+
+      if (type === CUE_TYPES.HIGH) {
+        ctx.beginPath();
+        ctx.moveTo(-12, 6);
+        ctx.lineTo(0, -8);
+        ctx.lineTo(12, 6);
+        ctx.stroke();
+      } else if (type === CUE_TYPES.LOW) {
+        ctx.beginPath();
+        ctx.moveTo(-12, -6);
+        ctx.lineTo(0, 8);
+        ctx.lineTo(12, -6);
+        ctx.stroke();
+      } else if (type === CUE_TYPES.FEINT) {
+        ctx.beginPath();
+        ctx.moveTo(-9, -9);
+        ctx.lineTo(9, 9);
+        ctx.moveTo(9, -9);
+        ctx.lineTo(-9, 9);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, active ? 8 : 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    renderCounterWindow(ctx, cw) {
+      const progress = Math.min(1, cw.elapsed / cw.duration);
+      const remainingFrac = 1 - progress;
+      ctx.save();
+      ctx.translate(cw.x, cw.y);
+
+      ctx.strokeStyle = 'rgba(255, 209, 71, 0.3)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffd147';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * remainingFrac);
+      ctx.stroke();
+
+      ctx.font = '900 14px "Arial Black", "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#090b12';
+      ctx.beginPath();
+      ctx.roundRect(-52, -66, 104, 24, 12);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd147';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffd147';
+      ctx.fillText('COUNTER!', 0, -49);
+      ctx.restore();
+    }
+  }
+
+  G.CueSystem = CueSystem;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/combat.js === */
+/**
+ * Combat timing coordinator: block grading, counter windows, combo & stamina,
+ * and hitbox/hurtbox collision resolution.
+ */
+(function (G) {
+  'use strict';
+
+  const CUE_TYPES = G.CUE_TYPES;
+  const FIGHTER_DEFAULTS = G.FIGHTER_DEFAULTS;
+  const FIGHTER_STATES = G.FIGHTER_STATES;
+  const GRADES = G.GRADES;
+
+  class CombatSystem {
+    constructor(cues, effects) {
+      this.cues = cues;
+      this.effects = effects;
+      this.score = 0;
+      this.combo = 0;
+      this.maxCombo = 0;
+      this.perfectCount = 0;
+      this.goodCount = 0;
+      this.missCount = 0;
+      this.lastGrade = null;
+      this.lastGradeTimer = 0;
+      this.hitStopTimer = 0;
+      this.useStamina = false;
+      this.requireExactLane = false;
+    }
+
+    reset(levelConfig) {
+      this.cues.clear();
+      this.score = 0;
+      this.combo = 0;
+      this.maxCombo = 0;
+      this.perfectCount = 0;
+      this.goodCount = 0;
+      this.missCount = 0;
+      this.lastGrade = null;
+      this.lastGradeTimer = 0;
+      this.hitStopTimer = 0;
+      this.useStamina = Boolean(levelConfig && levelConfig.useStamina);
+      this.requireExactLane = Boolean(levelConfig && levelConfig.requireExactLane);
+    }
+
+    getComboMultiplier() {
+      let mult = 1.0;
+      for (const tier of G.COMBO_TIERS) {
+        if (this.combo >= tier.minCombo) {
+          mult = tier.mult;
+        }
+      }
+      return mult;
+    }
+
+    handlePlayerBlock(player, opponent, lane, audio) {
+      if (player.state === FIGHTER_STATES.HIT || player.state === FIGHTER_STATES.KO) return;
+
+      player.setState(FIGHTER_STATES.BLOCK, FIGHTER_DEFAULTS.blockDuration, { blockLane: lane });
+      const result = this.cues.evaluateBlockAttempt(lane, this.requireExactLane);
+
+      if (!result.hasCue) {
+        if (this.useStamina) {
+          this.adjustStamina(player, -8);
+        }
+        return;
+      }
+
+      if (result.matched) {
+        this.combo += 1;
+        this.maxCombo = Math.max(this.maxCombo, this.combo);
+        if (result.grade.id === 'PERFECT') this.perfectCount += 1;
+        else if (result.grade.id === 'GOOD') this.goodCount += 1;
+
+        if (this.useStamina) {
+          this.adjustStamina(player, result.grade.staminaGain);
+        }
+
+        const points = Math.round(result.grade.score * this.getComboMultiplier());
+        this.score += points;
+        this.setGradeFeedback(result.grade, player.x + 40, player.y - 190, '+' + points);
+
+        const counterDuration = result.grade.id === 'PERFECT' ? 0.92 : 0.78;
+        this.cues.openCounterWindow(opponent.x - 10, opponent.y - 140, counterDuration, result.grade);
+        this.effects.spawnImpactBurst(player.x + 42, player.y - 135, result.grade.color, 10, 200);
+        if (audio) audio.playBlock(result.grade.id === 'PERFECT');
+      } else {
+        if (this.useStamina) {
+          this.adjustStamina(player, -FIGHTER_DEFAULTS.staminaBlockMissCost);
+        }
+        if (result.feintBaited) {
+          player.setState(FIGHTER_STATES.HIT, 0.22);
+          this.effects.triggerShake(4, 0.12);
+        } else if (result.wrongLane) {
+          this.effects.triggerShake(4, 0.1);
+        }
+        this.registerMiss(
+          player,
+          result.feintBaited ? 'FEINT!' : result.wrongLane ? 'WRONG GUARD!' : 'TOO EARLY!'
+        );
+        if (audio) audio.playMiss();
+      }
+    }
+
+    handlePlayerCounter(player, opponent, audio) {
+      if (player.state === FIGHTER_STATES.HIT || player.state === FIGHTER_STATES.KO) return;
+
+      const cw = this.cues.consumeCounterWindow();
+      if (!cw) {
+        player.setState(FIGHTER_STATES.COUNTER, FIGHTER_DEFAULTS.counterAnimDuration);
+        if (this.useStamina) {
+          this.adjustStamina(player, -FIGHTER_DEFAULTS.staminaCounterMissCost);
+        }
+        if (audio) audio.playSwing();
+        return;
+      }
+
+      const lowFocusScale = this.useStamina && player.stamina < 15 ? 0.82 : 1.0;
+      if (this.useStamina) {
+        this.adjustStamina(player, 12);
+      }
+
+      player.setState(FIGHTER_STATES.COUNTER, FIGHTER_DEFAULTS.counterAnimDuration);
+      const grade = cw.gradeObj || GRADES.GOOD;
+      const damage = Math.round(FIGHTER_DEFAULTS.baseCounterDamage * grade.counterMultiplier * lowFocusScale);
+      opponent.hp = Math.max(0, opponent.hp - damage);
+      opponent.flashTimer = 0.14;
+      opponent.setState(
+        opponent.hp <= 0 ? FIGHTER_STATES.KO : FIGHTER_STATES.HIT,
+        opponent.hp <= 0 ? 1.5 : FIGHTER_DEFAULTS.hitStunDuration
+      );
+
+      const bonus = Math.round(220 * grade.counterMultiplier * this.getComboMultiplier());
+      this.score += bonus;
+      this.combo += 1;
+      this.maxCombo = Math.max(this.maxCombo, this.combo);
+
+      this.hitStopTimer = grade.id === 'PERFECT' ? 0.065 : 0.045;
+      this.effects.triggerShake(grade.id === 'PERFECT' ? 9 : 6, 0.18);
+      this.effects.triggerFlash('#ffd147', 0.18);
+      this.effects.spawnImpactBurst(opponent.x - 18, opponent.y - 140, '#ffd147', 18, 300);
+      this.effects.spawnFloatingText(opponent.x, opponent.y - 205, 'COUNTER! +' + bonus, '#ffd147', 1.15);
+
+      if (audio) audio.playCounterHit();
+    }
+
+    handlePlayerDodge(player, opponent, audio) {
+      if (player.state === FIGHTER_STATES.HIT || player.state === FIGHTER_STATES.KO) return;
+      player.setState(FIGHTER_STATES.DODGE, FIGHTER_DEFAULTS.dodgeDuration);
+      if (audio) audio.playDodge();
+
+      const cue = this.cues.activeCue;
+      if (cue && !cue.resolved) {
+        const remaining = cue.telegraphDuration - cue.elapsed;
+        if (cue.type === CUE_TYPES.FEINT || (remaining <= cue.goodWindow && remaining >= -0.1)) {
+          cue.resolved = true;
+          cue.resolvedGrade = GRADES.DODGE;
+          this.combo += 1;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          const pts = Math.round(GRADES.DODGE.score * this.getComboMultiplier());
+          this.score += pts;
+          this.setGradeFeedback(GRADES.DODGE, player.x, player.y - 185, '+' + pts);
+          this.cues.openCounterWindow(opponent.x - 10, opponent.y - 140, 0.72, GRADES.GOOD);
+        }
+      }
+    }
+
+    registerMiss(player, customLabel) {
+      this.combo = 0;
+      this.missCount += 1;
+      this.lastGrade = GRADES.MISS;
+      this.lastGradeTimer = 0.85;
+      this.effects.spawnFloatingText(player.x, player.y - 190, customLabel || 'MISS', GRADES.MISS.color, 1.0);
+    }
+
+    setGradeFeedback(grade, x, y, suffix) {
+      this.lastGrade = grade;
+      this.lastGradeTimer = 0.9;
+      const text = suffix ? grade.label + ' ' + suffix : grade.label;
+      this.effects.spawnFloatingText(x, y, text, grade.color, grade.id === 'PERFECT' ? 1.16 : 1.0);
+    }
+
+    adjustStamina(player, delta) {
+      player.stamina = Math.max(0, Math.min(player.maxStamina, player.stamina + delta));
+    }
+
+    update(dt, player) {
+      if (this.lastGradeTimer > 0) {
+        this.lastGradeTimer = Math.max(0, this.lastGradeTimer - dt);
+      }
+      if (this.hitStopTimer > 0) {
+        this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
+      }
+      if (this.useStamina && player && player.state === FIGHTER_STATES.IDLE) {
+        this.adjustStamina(player, FIGHTER_DEFAULTS.staminaRegenPerSec * dt);
+      }
+    }
+
+    resolveOpponentStrike(player, opponent, cue, audio) {
+      if (!cue || cue.strikeTriggered) return;
+      if (cue.type === CUE_TYPES.FEINT) {
+        cue.strikeTriggered = true;
+        if (!cue.resolved) {
+          cue.resolved = true;
+          this.combo += 1;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          const pts = Math.round(GRADES.FEINT_BAITED.score * this.getComboMultiplier());
+          this.score += pts;
+          this.setGradeFeedback(GRADES.FEINT_BAITED, player.x, player.y - 190, '+' + pts);
+          this.cues.openCounterWindow(opponent.x - 10, opponent.y - 140, 0.72, GRADES.GOOD);
+          if (audio) audio.playFeint();
+        }
+        return;
+      }
+
+      const isBlocking = player.state === FIGHTER_STATES.BLOCK;
+      const collision = G.checkAttackCollision(
+        opponent.hitbox,
+        player.hurtbox,
+        player.guardbox,
+        isBlocking
+      );
+      const strikePoint = collision.point || { x: player.x + 28, y: player.y - 140 };
+
+      if (cue.resolved && cue.resolvedGrade && cue.resolvedGrade.id !== 'MISS') {
+        cue.strikeTriggered = true;
+        return;
+      }
+
+      if (player.state === FIGHTER_STATES.DODGE || !player.hurtbox.active) {
+        cue.strikeTriggered = true;
+        if (!cue.resolved) {
+          cue.resolved = true;
+          this.setGradeFeedback(GRADES.DODGE, player.x, player.y - 185);
+        }
+        return;
+      }
+
+      if (collision.blocked && (!this.requireExactLane || cue.type === player.blockLane || cue.type === CUE_TYPES.STANDARD)) {
+        cue.strikeTriggered = true;
+        cue.resolved = true;
+        this.combo += 1;
+        this.maxCombo = Math.max(this.maxCombo, this.combo);
+        this.setGradeFeedback(GRADES.GOOD, strikePoint.x, strikePoint.y - 45);
+        this.cues.openCounterWindow(opponent.x - 10, opponent.y - 140, 0.78, GRADES.GOOD);
+        this.effects.spawnImpactBurst(strikePoint.x, strikePoint.y, '#2ae8ff', 10, 200);
+        if (audio) audio.playBlock(false);
+        return;
+      }
+
+      if (collision.hit || cue.elapsed >= cue.telegraphDuration) {
+        cue.strikeTriggered = true;
+        cue.resolved = true;
+        player.hp = Math.max(0, player.hp - cue.damage);
+        if (this.useStamina) {
+          this.adjustStamina(player, -10);
+        }
+        player.flashTimer = 0.16;
+        player.setState(
+          player.hp <= 0 ? FIGHTER_STATES.KO : FIGHTER_STATES.HIT,
+          player.hp <= 0 ? 1.5 : FIGHTER_DEFAULTS.hitStunDuration
+        );
+        this.registerMiss(player, 'HIT! -' + cue.damage);
+        this.hitStopTimer = 0.055;
+        this.effects.triggerShake(10, 0.22);
+        this.effects.triggerFlash('#ff4f6d', 0.22);
+        this.effects.spawnImpactBurst(strikePoint.x, strikePoint.y, '#ff4f6d', 16, 260);
+        if (audio) audio.playPlayerHit();
+      }
+    }
+  }
+
+  G.CombatSystem = CombatSystem;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/ai.js === */
+/**
+ * Opponent AI attack scheduler: manages telegraphs, combo chains, feints, and championship phases.
+ */
+(function (G) {
+  'use strict';
+
+  const CUE_TYPES = G.CUE_TYPES;
+  const FIGHTER_STATES = G.FIGHTER_STATES;
+
+  class OpponentAI {
+    constructor() {
+      this.cooldown = 1.1;
+      this.comboRemaining = 0;
+      this.phase = 1;
+      this.pendingComboGap = 0;
+    }
+
+    reset(level) {
+      this.cooldown = level && level.tutorial ? 1.2 : 0.9;
+      this.comboRemaining = 0;
+      this.phase = 1;
+      this.pendingComboGap = 0;
+    }
+
+    getPhaseModifiers(level, opponent) {
+      if (!level.bossPhases) {
+        return { phase: 1, speedScale: 1.0, comboBonus: 0, phaseChanged: false };
+      }
+      const hpRatio = opponent.hp / opponent.maxHp;
+      const nextPhase = hpRatio > 0.66 ? 1 : hpRatio > 0.33 ? 2 : 3;
+      const phaseChanged = nextPhase !== this.phase;
+      this.phase = nextPhase;
+
+      const speedScale = nextPhase === 1 ? 1.0 : nextPhase === 2 ? 0.94 : 0.88;
+      const comboBonus = nextPhase === 1 ? 0 : 0.1;
+      return { phase: nextPhase, speedScale: speedScale, comboBonus: comboBonus, phaseChanged: phaseChanged };
+    }
+
+    pickAttackType(aiConfig) {
+      const types = aiConfig.allowedTypes || [CUE_TYPES.STANDARD];
+      if (aiConfig.feintChance > 0 && types.indexOf(CUE_TYPES.FEINT) !== -1 && Math.random() < aiConfig.feintChance) {
+        return CUE_TYPES.FEINT;
+      }
+      const nonFeint = types.filter(function (t) { return t !== CUE_TYPES.FEINT; });
+      if (nonFeint.length === 0) return CUE_TYPES.STANDARD;
+      return nonFeint[Math.floor(Math.random() * nonFeint.length)];
+    }
+
+    update(dt, ctx) {
+      const level = ctx.level;
+      const player = ctx.player;
+      const opponent = ctx.opponent;
+      const cues = ctx.cues;
+      const combat = ctx.combat;
+      const audio = ctx.audio;
+      const onPhaseChange = ctx.onPhaseChange;
+
+      if (opponent.state === FIGHTER_STATES.KO || player.state === FIGHTER_STATES.KO) return;
+
+      const mods = this.getPhaseModifiers(level, opponent);
+      if (mods.phaseChanged && onPhaseChange) {
+        onPhaseChange(mods.phase);
+      }
+
+      if (cues.activeCue) {
+        const cueY = cues.activeCue.type === CUE_TYPES.LOW ? player.y - 102 : player.y - 148;
+        cues.updatePosition((player.x + opponent.x) * 0.5 - 24, cueY);
+
+        if (!cues.activeCue.punchStarted && cues.activeCue.elapsed >= cues.activeCue.telegraphDuration) {
+          const cue = cues.activeCue;
+          cue.punchStarted = true;
+          if (cue.type === CUE_TYPES.FEINT) {
+            opponent.setState(FIGHTER_STATES.FEINT, 0.25);
+            combat.resolveOpponentStrike(player, opponent, cue, audio);
+          } else {
+            opponent.setState(FIGHTER_STATES.PUNCH, 0.28, { attackLane: cue.type });
+          }
+        }
+
+        if (
+          cues.activeCue.punchStarted &&
+          !cues.activeCue.strikeTriggered &&
+          cues.activeCue.elapsed >= cues.activeCue.telegraphDuration + 0.08
+        ) {
+          const cue = cues.activeCue;
+          opponent.updateCollisionBoxes();
+          combat.resolveOpponentStrike(player, opponent, cue, audio);
+        }
+
+        if (cues.activeCue.elapsed >= cues.activeCue.telegraphDuration + 0.26) {
+          cues.activeCue = null;
+          if (this.comboRemaining > 0) {
+            this.pendingComboGap = 0.26;
+          } else {
+            const span = level.ai.maxDelay - level.ai.minDelay;
+            this.cooldown = (level.ai.minDelay + Math.random() * span) * mods.speedScale;
+          }
+        }
+        return;
+      }
+
+      if (opponent.state === FIGHTER_STATES.HIT || opponent.state === FIGHTER_STATES.PUNCH) {
+        return;
+      }
+
+      if (this.pendingComboGap > 0) {
+        this.pendingComboGap = Math.max(0, this.pendingComboGap - dt);
+        if (this.pendingComboGap === 0) {
+          this.launchAttack(level, player, opponent, cues, audio, mods, true);
+        }
+        return;
+      }
+
+      this.cooldown = Math.max(0, this.cooldown - dt);
+      if (this.cooldown === 0) {
+        const rollCombo = Math.random() < (level.ai.comboChance + mods.comboBonus);
+        if (rollCombo && level.ai.maxComboLen > 1) {
+          this.comboRemaining = 1 + Math.floor(Math.random() * (level.ai.maxComboLen - 1));
+        } else {
+          this.comboRemaining = 0;
+        }
+        this.launchAttack(level, player, opponent, cues, audio, mods, false);
+      }
+    }
+
+    launchAttack(level, player, opponent, cues, audio, mods, isFollowUp) {
+      if (isFollowUp && this.comboRemaining > 0) {
+        this.comboRemaining -= 1;
+      }
+
+      const ai = level.ai;
+      const type = this.pickAttackType(ai);
+      const telegraph = ai.telegraphDuration * mods.speedScale * (isFollowUp ? 0.92 : 1.0);
+      const cueY = type === CUE_TYPES.LOW ? player.y - 102 : player.y - 148;
+
+      opponent.setState(FIGHTER_STATES.WINDUP, telegraph, { attackLane: type });
+      cues.spawnAttackCue({
+        x: (player.x + opponent.x) * 0.5 - 24,
+        y: cueY,
+        type: type,
+        telegraphDuration: telegraph,
+        perfectWindow: ai.perfectWindow,
+        goodWindow: ai.goodWindow,
+        lateWindow: ai.lateWindow,
+        damage: ai.attackDamage,
+        isComboFollowUp: isFollowUp
+      });
+
+      if (audio) audio.playTelegraph(type);
+    }
+  }
+
+  G.OpponentAI = OpponentAI;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/hud.js === */
+/**
+ * Streamlined HUD state tracker: health bars with damage trail, score, timer,
+ * combo pill, coach tip, and clean Restart / Sound / Pause buttons.
+ */
+(function (G) {
+  'use strict';
+
+  class HudManager {
+    constructor(callbacks) {
+      this.root = document.getElementById('hudLayer');
+      this.callbacks = callbacks || {};
+      this.visible = false;
+      this.elements = {};
+      this.build();
+    }
+
+    build() {
+      if (!this.root) return;
+      this.root.innerHTML = `
+        <div class="hud-container" id="hudContainer">
+          <div class="hud-top">
+            <div class="fighter-hud fighter-hud-left">
+              <div class="fighter-meta">
+                <span class="fighter-name" id="hudPlayerName">KAI RENO</span>
+                <span class="fighter-hp-text" id="hudPlayerHpText">100/100</span>
+              </div>
+              <div class="bar-track bar-hp">
+                <div class="bar-trail" id="hudPlayerHpTrail" style="width: 100%"></div>
+                <div class="bar-fill bar-player-hp" id="hudPlayerHpFill" style="width: 100%"></div>
+              </div>
+              <div class="stamina-wrap" id="hudStaminaWrap" hidden>
+                <div class="stamina-label">FOCUS</div>
+                <div class="bar-track bar-stamina">
+                  <div class="bar-fill bar-stamina-fill" id="hudStaminaFill" style="width: 100%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hud-center">
+              <div class="level-badge" id="hudLevelBadge">LVL 1 • GYM WARM-UP</div>
+              <div class="hud-readouts">
+                <div class="readout-box">
+                  <span class="readout-label">SCORE</span>
+                  <span class="readout-value" id="hudScore">0</span>
+                </div>
+                <div class="readout-box">
+                  <span class="readout-label" id="hudTimerLabel">MODE</span>
+                  <span class="readout-value" id="hudTimer">FREE</span>
+                </div>
+              </div>
+              <div class="combo-pill" id="hudComboPill" hidden>
+                <span id="hudComboText">3 COMBO • x1.5</span>
+              </div>
+            </div>
+
+            <div class="fighter-hud fighter-hud-right">
+              <div class="fighter-meta">
+                <span class="fighter-hp-text" id="hudOpponentHpText">75/75</span>
+                <span class="fighter-name" id="hudOpponentName">COACH VANCE</span>
+              </div>
+              <div class="bar-track bar-hp bar-hp-right">
+                <div class="bar-trail bar-trail-right" id="hudOpponentHpTrail" style="width: 100%"></div>
+                <div class="bar-fill bar-opponent-hp" id="hudOpponentHpFill" style="width: 100%"></div>
+              </div>
+              <div class="phase-pill" id="hudPhasePill" hidden>PHASE 1 / 3</div>
+            </div>
+          </div>
+
+          <div class="coach-tip" id="hudCoachTip" hidden></div>
+          <div class="hud-utility-bar" id="hudControlsBar"></div>
+          <div class="grade-banner" id="hudGradeBanner" hidden></div>
+          <div class="phase-banner" id="hudPhaseBanner" hidden></div>
+        </div>
+      `;
+
+      this.elements = {
+        container: document.getElementById('hudContainer'),
+        playerName: document.getElementById('hudPlayerName'),
+        playerHpText: document.getElementById('hudPlayerHpText'),
+        playerHpTrail: document.getElementById('hudPlayerHpTrail'),
+        playerHpFill: document.getElementById('hudPlayerHpFill'),
+        staminaWrap: document.getElementById('hudStaminaWrap'),
+        staminaFill: document.getElementById('hudStaminaFill'),
+        levelBadge: document.getElementById('hudLevelBadge'),
+        score: document.getElementById('hudScore'),
+        timerLabel: document.getElementById('hudTimerLabel'),
+        timer: document.getElementById('hudTimer'),
+        comboPill: document.getElementById('hudComboPill'),
+        comboText: document.getElementById('hudComboText'),
+        opponentName: document.getElementById('hudOpponentName'),
+        opponentHpText: document.getElementById('hudOpponentHpText'),
+        opponentHpTrail: document.getElementById('hudOpponentHpTrail'),
+        opponentHpFill: document.getElementById('hudOpponentHpFill'),
+        phasePill: document.getElementById('hudPhasePill'),
+        controlsBar: document.getElementById('hudControlsBar'),
+        gradeBanner: document.getElementById('hudGradeBanner'),
+        coachTip: document.getElementById('hudCoachTip'),
+        phaseBanner: document.getElementById('hudPhaseBanner')
+      };
+
+      this.buildControlsBar();
+      this.setVisible(false);
+    }
+
+    buildControlsBar() {
+      const bar = this.elements.controlsBar;
+      if (!bar) return;
+      bar.innerHTML = `
+        <div class="hud-actions">
+          <button type="button" class="hud-btn" id="hudBtnMute" title="Toggle Sound">SOUND: ON</button>
+          <button type="button" class="hud-btn" id="hudBtnRestart" title="Restart Level (R)">RESTART</button>
+          <button type="button" class="hud-btn" id="hudBtnPause" title="Pause (P / Esc)">PAUSE</button>
+        </div>
+      `;
+
+      this.elements.btnMute = document.getElementById('hudBtnMute');
+      this.elements.btnRestart = document.getElementById('hudBtnRestart');
+      this.elements.btnPause = document.getElementById('hudBtnPause');
+
+      this.elements.btnRestart.addEventListener('click', () => {
+        if (this.callbacks.onRestart) this.callbacks.onRestart();
+      });
+      this.elements.btnPause.addEventListener('click', () => {
+        if (this.callbacks.onPause) this.callbacks.onPause();
+      });
+      this.elements.btnMute.addEventListener('click', () => {
+        if (this.callbacks.onToggleMute) this.callbacks.onToggleMute();
+      });
+    }
+
+    setMuteLabel(muted) {
+      if (this.elements.btnMute) {
+        this.elements.btnMute.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
+        this.elements.btnMute.classList.toggle('is-muted', muted);
+      }
+    }
+
+    showTutorialStep(stepIndex) {
+      const tip = this.elements.coachTip;
+      if (!tip) return;
+      const messages = [
+        'Watch the ring! Press <b>A</b>, <b>D</b>, or click <b>BLOCK</b> when it closes.',
+        'Great block! Press <b>SPACE</b> or click <b>COUNTER</b> while the gold ring glows!',
+        'Tip: Press <b>S</b> or click <b>DODGE</b> anytime to slip attacks.'
+      ];
+      if (stepIndex < 0 || stepIndex >= messages.length) {
+        tip.hidden = true;
+        return;
+      }
+      tip.hidden = false;
+      tip.innerHTML = messages[stepIndex];
+    }
+
+    hideTutorial() {
+      if (this.elements.coachTip) {
+        this.elements.coachTip.hidden = true;
+      }
+    }
+
+    showPhaseBanner(title, subtitle) {
+      const el = this.elements.phaseBanner;
+      if (!el) return;
+      el.hidden = false;
+      el.innerHTML = `<div class="phase-banner-title">${title}</div>${subtitle ? `<div class="phase-banner-sub">${subtitle}</div>` : ''}`;
+      el.classList.remove('is-animating');
+      void el.offsetWidth;
+      el.classList.add('is-animating');
+      clearTimeout(this._phaseTimeout);
+      this._phaseTimeout = setTimeout(() => {
+        el.hidden = true;
+      }, 1600);
+    }
+
+    setVisible(visible) {
+      this.visible = Boolean(visible);
+      if (this.elements.container) {
+        this.elements.container.style.display = this.visible ? 'flex' : 'none';
+      }
+    }
+
+    update(state) {
+      const level = state.level;
+      const player = state.player;
+      const opponent = state.opponent;
+      const combat = state.combat;
+      const timeRemaining = state.timeRemaining;
+      const bossPhase = state.bossPhase;
+
+      if (!this.visible || !level) return;
+
+      this.elements.playerName.textContent = player.name;
+      this.elements.playerHpText.textContent = Math.ceil(player.hp) + '/' + player.maxHp;
+      const pPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
+      this.elements.playerHpFill.style.width = pPct + '%';
+      if (this.elements.playerHpTrail) this.elements.playerHpTrail.style.width = pPct + '%';
+
+      this.elements.opponentName.textContent = opponent.name;
+      this.elements.opponentHpText.textContent = Math.ceil(opponent.hp) + '/' + opponent.maxHp;
+      const oPct = Math.max(0, Math.min(100, (opponent.hp / opponent.maxHp) * 100));
+      this.elements.opponentHpFill.style.width = oPct + '%';
+      if (this.elements.opponentHpTrail) this.elements.opponentHpTrail.style.width = oPct + '%';
+
+      this.elements.staminaWrap.hidden = !level.useStamina;
+      if (level.useStamina) {
+        const sPct = Math.max(0, Math.min(100, (player.stamina / player.maxStamina) * 100));
+        this.elements.staminaFill.style.width = sPct + '%';
+        this.elements.staminaFill.classList.toggle('is-low', sPct < 25);
+      }
+
+      this.elements.levelBadge.textContent = 'LVL ' + level.id + ' • ' + level.name.toUpperCase();
+      this.elements.score.textContent = combat.score.toLocaleString();
+
+      if (level.hasTimer) {
+        this.elements.timerLabel.textContent = 'TIME';
+        const secs = Math.max(0, Math.ceil(timeRemaining));
+        const m = Math.floor(secs / 60);
+        const s = String(secs % 60).padStart(2, '0');
+        this.elements.timer.textContent = m + ':' + s;
+        this.elements.timer.classList.toggle('is-urgent', secs <= 10);
+      } else {
+        this.elements.timerLabel.textContent = 'MODE';
+        this.elements.timer.textContent = 'TRAINING';
+        this.elements.timer.classList.remove('is-urgent');
+      }
+
+      if (combat.combo >= 2) {
+        this.elements.comboPill.hidden = false;
+        this.elements.comboText.textContent = combat.combo + ' COMBO • x' + combat.getComboMultiplier().toFixed(1);
+      } else {
+        this.elements.comboPill.hidden = true;
+      }
+
+      if (level.bossPhases && bossPhase) {
+        this.elements.phasePill.hidden = false;
+        this.elements.phasePill.textContent = 'PHASE ' + bossPhase + ' / 3';
+      } else {
+        this.elements.phasePill.hidden = true;
+      }
+
+      if (combat.lastGrade && combat.lastGradeTimer > 0) {
+        this.elements.gradeBanner.hidden = false;
+        this.elements.gradeBanner.textContent = combat.lastGrade.label;
+        this.elements.gradeBanner.style.color = combat.lastGrade.color;
+      } else {
+        this.elements.gradeBanner.hidden = true;
+      }
+    }
+  }
+
+  G.HudManager = HudManager;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/screens.js === */
+/**
+ * Screen overlay manager: Title, Level Select, Pause, Transitions, Win & Lose modals.
+ */
+(function (G) {
+  'use strict';
+
+  class ScreenManager {
+    constructor(callbacks) {
+      this.root = document.getElementById('screenLayer');
+      this.callbacks = callbacks || {};
+    }
+
+    hideAll() {
+      if (!this.root) return;
+      this.root.innerHTML = '';
+      this.root.classList.remove('is-blocking');
+    }
+
+    showTitle(opts) {
+      if (!this.root) return;
+      this.root.classList.add('is-blocking');
+      this.root.innerHTML = `
+        <div class="title-screen">
+          <div class="title-card">
+            <div class="title-badges">
+              <span class="badge badge-id">G0209</span>
+              <span class="badge badge-genre">SPORTS • EASY</span>
+              <span class="badge badge-stars">★ ${opts.totalStars} / 15</span>
+            </div>
+            <h1 class="game-logo">BOXING <span>TIMING</span></h1>
+            <p class="game-tagline">Block when the ring closes, then counter to win!</p>
+
+            <div class="controls-strip">
+              <div class="ctrl-chip"><b>A / D / Click</b> Block</div>
+              <div class="ctrl-chip"><b>SPACE</b> Counter</div>
+              <div class="ctrl-chip"><b>S</b> Dodge</div>
+            </div>
+
+            <div class="title-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="btnPlayNow">
+                ${opts.unlockedLevel > 1 ? 'CONTINUE LEVEL ' + opts.unlockedLevel : 'PLAY LEVEL 1'}
+              </button>
+              <button type="button" class="btn btn-secondary" id="btnLevelSelect">LEVEL SELECT</button>
+              <button type="button" class="btn btn-ghost" id="btnTitleMute">${opts.muted ? 'SOUND: OFF' : 'SOUND: ON'}</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnPlayNow').addEventListener('click', () => {
+        if (this.callbacks.onStartLevel) this.callbacks.onStartLevel(opts.unlockedLevel);
+      });
+      document.getElementById('btnLevelSelect').addEventListener('click', () => {
+        if (this.callbacks.onLevelSelect) this.callbacks.onLevelSelect();
+      });
+      document.getElementById('btnTitleMute').addEventListener('click', () => {
+        if (this.callbacks.onToggleMute) {
+          const nowMuted = this.callbacks.onToggleMute();
+          document.getElementById('btnTitleMute').textContent = nowMuted ? 'SOUND: OFF' : 'SOUND: ON';
+        }
+      });
+    }
+
+    showLevelSelect(levels, saveManager) {
+      if (!this.root) return;
+      this.root.classList.add('is-blocking');
+
+      const cardsHtml = levels.map((lvl) => {
+        const unlocked = saveManager.isUnlocked(lvl.id);
+        const record = saveManager.getLevelRecord(lvl.id);
+        const bgStyle = lvl.bgImage
+          ? `style="background-image: linear-gradient(180deg, rgba(10, 14, 26, 0.48) 0%, rgba(10, 14, 26, 0.88) 100%), url('${lvl.bgImage}');"`
+          : '';
+        return `
+          <button
+            type="button"
+            class="level-card ${unlocked ? 'is-unlocked' : 'is-locked'}"
+            data-level-id="${lvl.id}"
+            ${bgStyle}
+            ${unlocked ? '' : 'disabled'}
+          >
+            <div class="level-card-top">
+              <span class="level-num">LVL ${lvl.id}</span>
+              <span class="level-stars">${'★'.repeat(record.stars)}${'☆'.repeat(3 - record.stars)}</span>
+            </div>
+            <div class="level-card-name">${lvl.name}</div>
+            <div class="level-card-sub">${lvl.subtitle}</div>
+            <div class="level-card-foot">
+              ${unlocked ? 'Best: ' + record.bestScore.toLocaleString() : 'LOCKED'}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      this.root.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="level-select-panel">
+            <div class="panel-header">
+              <div>
+                <div class="modal-tag">5-BOUT CAMPAIGN</div>
+                <h2 class="panel-title">SELECT YOUR BOUT</h2>
+              </div>
+              <button type="button" class="btn btn-ghost" id="btnBackToTitle">BACK</button>
+            </div>
+            <div class="levels-grid">${cardsHtml}</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnBackToTitle').addEventListener('click', () => {
+        if (this.callbacks.onTitle) this.callbacks.onTitle();
+      });
+
+      this.root.querySelectorAll('.level-card.is-unlocked').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const levelId = Number(btn.dataset.levelId);
+          if (this.callbacks.onStartLevel) this.callbacks.onStartLevel(levelId);
+        });
+      });
+    }
+
+    showPause(opts) {
+      if (!this.root) return;
+      this.root.classList.add('is-blocking');
+      this.root.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal-card">
+            <div class="modal-tag">BOUT PAUSED</div>
+            <h2 class="modal-title">CORNER BREAK</h2>
+            <p class="modal-subtitle">Level ${opts.level.id}: ${opts.level.name}</p>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-primary" id="btnPauseResume">RESUME</button>
+              <button type="button" class="btn btn-secondary" id="btnPauseRestart">RESTART</button>
+              <button type="button" class="btn btn-ghost" id="btnPauseMute">${opts.muted ? 'SOUND: OFF' : 'SOUND: ON'}</button>
+              <button type="button" class="btn btn-ghost" id="btnPauseLevels">LEVEL SELECT</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnPauseResume').addEventListener('click', () => {
+        if (this.callbacks.onResume) this.callbacks.onResume();
+      });
+      document.getElementById('btnPauseRestart').addEventListener('click', () => {
+        if (this.callbacks.onRestart) this.callbacks.onRestart();
+      });
+      document.getElementById('btnPauseMute').addEventListener('click', () => {
+        if (this.callbacks.onToggleMute) {
+          const nowMuted = this.callbacks.onToggleMute();
+          document.getElementById('btnPauseMute').textContent = nowMuted ? 'SOUND: OFF' : 'SOUND: ON';
+        }
+      });
+      document.getElementById('btnPauseLevels').addEventListener('click', () => {
+        if (this.callbacks.onLevelSelect) this.callbacks.onLevelSelect();
+      });
+    }
+
+    renderStars(stars) {
+      let html = '';
+      for (let i = 1; i <= 3; i += 1) {
+        html += `<span class="star ${i <= stars ? 'is-earned' : ''}">★</span>`;
+      }
+      return `<div class="stars-row">${html}</div>`;
+    }
+
+    showWin(opts) {
+      if (!this.root) return;
+      this.root.classList.add('is-blocking');
+      this.root.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal-card modal-win ${opts.isFinalLevel ? 'modal-champion' : ''}">
+            <div class="modal-tag">${opts.isFinalLevel ? 'CHAMPIONSHIP BELT EARNED' : 'BOUT VICTORY'}</div>
+            <h2 class="modal-title">${opts.isFinalLevel ? 'REGIONAL CHAMPION!' : 'LEVEL ' + opts.level.id + ' CLEAR!'}</h2>
+            <p class="modal-subtitle">${opts.reason || opts.level.opponent.name + ' defeated!'}</p>
+            ${this.renderStars(opts.stars)}
+            <div class="stats-grid">
+              <div class="stat-cell"><span>SCORE</span><b>${opts.score.toLocaleString()}</b></div>
+              <div class="stat-cell"><span>MAX COMBO</span><b>${opts.maxCombo}x</b></div>
+              <div class="stat-cell"><span>PERFECTS</span><b>${opts.perfectCount}</b></div>
+            </div>
+            <div class="modal-actions">
+              ${!opts.isFinalLevel ? '<button type="button" class="btn btn-primary" id="btnNextLevel">NEXT LEVEL</button>' : ''}
+              <button type="button" class="btn btn-secondary" id="btnWinRestart">RESTART</button>
+              <button type="button" class="btn btn-ghost" id="btnWinLevels">LEVEL SELECT</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const nextBtn = document.getElementById('btnNextLevel');
+      if (nextBtn && this.callbacks.onNextLevel) {
+        nextBtn.addEventListener('click', () => this.callbacks.onNextLevel());
+      }
+      document.getElementById('btnWinRestart').addEventListener('click', () => {
+        if (this.callbacks.onRestart) this.callbacks.onRestart();
+      });
+      document.getElementById('btnWinLevels').addEventListener('click', () => {
+        if (this.callbacks.onLevelSelect) this.callbacks.onLevelSelect();
+      });
+    }
+
+    showLose(opts) {
+      if (!this.root) return;
+      this.root.classList.add('is-blocking');
+      this.root.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal-card modal-lose">
+            <div class="modal-tag tag-lose">BOUT STOPPED</div>
+            <h2 class="modal-title">ROUND LOST</h2>
+            <p class="modal-subtitle">${opts.reason || 'Watch the shrinking ring and tap BLOCK!'}</p>
+            <div class="stats-grid">
+              <div class="stat-cell"><span>LEVEL</span><b>${opts.level.id}: ${opts.level.name}</b></div>
+              <div class="stat-cell"><span>SCORE</span><b>${opts.score.toLocaleString()}</b></div>
+            </div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-primary" id="btnLoseRestart">TRY AGAIN</button>
+              <button type="button" class="btn btn-ghost" id="btnLoseLevels">LEVEL SELECT</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnLoseRestart').addEventListener('click', () => {
+        if (this.callbacks.onRestart) this.callbacks.onRestart();
+      });
+      document.getElementById('btnLoseLevels').addEventListener('click', () => {
+        if (this.callbacks.onLevelSelect) this.callbacks.onLevelSelect();
+      });
+    }
+
+    showTransition(level, onReady) {
+      if (!this.root) {
+        if (onReady) onReady();
+        return;
+      }
+      const bgStyle = level.bgImage
+        ? `style="background-image: linear-gradient(180deg, rgba(10, 14, 26, 0.72), rgba(6, 9, 17, 0.94)), url('${level.bgImage}'); background-size: cover; background-position: center;"`
+        : '';
+      this.root.classList.add('is-blocking');
+      this.root.innerHTML = `
+        <div class="transition-curtain" ${bgStyle}>
+          <div class="transition-card">
+            <div class="transition-kicker">BOUT ${level.id} OF 5</div>
+            <h2 class="transition-title">${level.name.toUpperCase()}</h2>
+            <p class="transition-vs">VS ${level.opponent.name} — <span>${level.opponent.title}</span></p>
+            <p class="transition-desc">${level.description}</p>
+          </div>
+        </div>
+      `;
+
+      clearTimeout(this._transitionTimer);
+      this._transitionTimer = setTimeout(() => {
+        this.hideAll();
+        if (onReady) onReady();
+      }, 1150);
+    }
+  }
+
+  G.ScreenManager = ScreenManager;
+})(window.G0209 = window.G0209 || {});
+
+
+/* === js/game.js === */
+/**
+ * G0209: Boxing Timing — Main Game Orchestrator & Fixed-Timestep Loop
+ */
+(function (G) {
+  'use strict';
+
+  const CANVAS_WIDTH = G.CANVAS_WIDTH;
+  const CANVAS_HEIGHT = G.CANVAS_HEIGHT;
+  const FIXED_DT = G.FIXED_DT;
+  const MAX_FRAME_DELTA = G.MAX_FRAME_DELTA;
+  const LEVELS = G.LEVELS;
+  const FIGHTER_STATES = G.FIGHTER_STATES;
+
+  class BoxingGame {
+    constructor() {
+      this.canvas = document.getElementById('gameCanvas');
+      this.ctx = this.canvas.getContext('2d');
+
+      this.save = new G.SaveManager();
+      this.input = new G.InputManager();
+      this.audio = new G.AudioEngine(this.save);
+      this.effects = new G.EffectsManager();
+      this.cues = new G.CueSystem();
+      this.combat = new G.CombatSystem(this.cues, this.effects);
+      this.arena = new G.ArenaRenderer();
+      this.ai = new G.OpponentAI();
+
+      this.hud = new G.HudManager({
+        onRestart: () => {
+          this.audio.playUiClick();
+          this.startLevel(this.currentLevel.id, false);
+        },
+        onPause: () => {
+          this.audio.playUiClick();
+          this.togglePause();
+        },
+        onToggleMute: () => {
+          const muted = this.audio.toggleMute();
+          this.hud.setMuteLabel(muted);
+        }
+      });
+
+      this.screens = new G.ScreenManager({
+        onTitle: () => {
+          this.audio.playUiClick();
+          this.openTitle();
+        },
+        onLevelSelect: () => {
+          this.audio.playUiClick();
+          this.openLevelSelect();
+        },
+        onStartLevel: (levelId) => {
+          this.audio.playUiClick();
+          this.startLevel(levelId, true);
+        },
+        onNextLevel: () => {
+          this.audio.playUiClick();
+          const nextId = Math.min(LEVELS.length, this.currentLevel.id + 1);
+          this.startLevel(nextId, true);
+        },
+        onRestart: () => {
+          this.audio.playUiClick();
+          this.startLevel(this.currentLevel.id, false);
+        },
+        onResume: () => {
+          this.audio.playUiClick();
+          this.resumeGame();
+        },
+        onToggleMute: () => {
+          const muted = this.audio.toggleMute();
+          this.hud.setMuteLabel(muted);
+          return muted;
+        }
+      });
+
+      this.currentLevel = G.getLevelById(1);
+      this.player = new G.Boxer({ isPlayer: true, x: 325, y: 386 });
+      this.opponent = new G.Boxer(Object.assign({ isPlayer: false, x: 635, y: 386 }, this.currentLevel.opponent));
+
+      this.dpr = 1;
+      this.accumulator = 0;
+      this.lastTime = 0;
+      this.rafId = null;
+      this.mode = 'title';
+      this.timeRemaining = 0;
+      this.tutorialStep = 0;
+      this.tutorialDismissed = false;
+      this.endDelayTimer = 0;
+      this.pendingOutcome = null;
+
+      this.bindResize();
+      this.resizeCanvas();
+      this.hud.setMuteLabel(this.audio.muted);
+      this.openTitle();
+    }
+
+    bindResize() {
+      window.addEventListener('resize', () => this.resizeCanvas());
+    }
+
+    resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.dpr = dpr;
+      this.canvas.width = CANVAS_WIDTH * dpr;
+      this.canvas.height = CANVAS_HEIGHT * dpr;
+    }
+
+    openTitle() {
+      this.mode = 'title';
+      this.currentLevel = G.getLevelById(this.save.data.unlockedLevel);
+      this.setupFightersForLevel(this.currentLevel);
+      this.hud.setVisible(false);
+      this.input.setActionBarMode(false);
+      this.effects.clear();
+      this.cues.clear();
+      this.screens.showTitle({
+        totalStars: this.save.getTotalStars(),
+        unlockedLevel: this.save.data.unlockedLevel,
+        muted: this.audio.muted
+      });
+    }
+
+    openLevelSelect() {
+      this.mode = 'menu';
+      this.hud.setVisible(false);
+      this.input.setActionBarMode(false);
+      this.screens.showLevelSelect(LEVELS, this.save);
+    }
+
+    setupFightersForLevel(level) {
+      this.player.reset(100);
+      this.opponent = new G.Boxer(Object.assign({ isPlayer: false, x: 635, y: 386 }, level.opponent));
+      this.opponent.reset(level.opponent.hp);
+    }
+
+    startLevel(levelId, withTransition) {
+      this.currentLevel = G.getLevelById(levelId);
+      this.setupFightersForLevel(this.currentLevel);
+      this.combat.reset(this.currentLevel);
+      this.effects.clear();
+      this.arena.reset();
+      this.ai.reset(this.currentLevel);
+      this.input.clear();
+
+      this.timeRemaining = this.currentLevel.hasTimer ? this.currentLevel.timeLimit : 0;
+      this.tutorialStep = 0;
+      this.tutorialDismissed = !this.currentLevel.tutorial;
+      this.endDelayTimer = 0;
+      this.pendingOutcome = null;
+
+      this.hud.setVisible(true);
+      this.hud.setMuteLabel(this.audio.muted);
+      this.hud.hideTutorial();
+      this.input.setActionBarMode(false, this.currentLevel.requireExactLane);
+
+      const beginPlay = () => {
+        this.mode = 'playing';
+        this.input.setActionBarMode(true, this.currentLevel.requireExactLane);
+        this.audio.playBell();
+        this.hud.showPhaseBanner('ROUND ' + this.currentLevel.id, this.currentLevel.name.toUpperCase());
+        if (this.currentLevel.tutorial && !this.tutorialDismissed) {
+          this.hud.showTutorialStep(0);
+        }
+      };
+
+      if (withTransition) {
+        this.mode = 'transition';
+        this.screens.showTransition(this.currentLevel, beginPlay);
+      } else {
+        this.screens.hideAll();
+        beginPlay();
+      }
+    }
+
+    togglePause() {
+      if (this.mode === 'playing') {
+        this.mode = 'paused';
+        this.input.setActionBarMode(false);
+        this.screens.showPause({ level: this.currentLevel, muted: this.audio.muted });
+      } else if (this.mode === 'paused') {
+        this.resumeGame();
+      }
+    }
+
+    resumeGame() {
+      if (this.mode !== 'paused') return;
+      this.screens.hideAll();
+      this.mode = 'playing';
+      this.input.setActionBarMode(true, this.currentLevel.requireExactLane);
+      this.input.clear();
+    }
+
+    start() {
+      this.lastTime = performance.now();
+      const tick = (now) => {
+        const rawDelta = (now - this.lastTime) / 1000;
+        this.lastTime = now;
+        const clampedDelta = Math.min(MAX_FRAME_DELTA, Math.max(0, rawDelta));
+        this.accumulator += clampedDelta;
+
+        while (this.accumulator >= FIXED_DT) {
+          this.update(FIXED_DT);
+          this.accumulator -= FIXED_DT;
+        }
+
+        this.render();
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    update(dt) {
+      const actions = this.input.consumeActions();
+
+      for (const action of actions) {
+        if (action === 'pause' && (this.mode === 'playing' || this.mode === 'paused')) {
+          this.togglePause();
+          return;
+        }
+        if (action === 'restart' && (this.mode === 'playing' || this.mode === 'paused')) {
+          this.startLevel(this.currentLevel.id, false);
+          return;
+        }
+      }
+
+      if (this.mode === 'paused') return;
+
+      this.arena.update(dt, this.currentLevel);
+      const shift = this.arena.getFighterStageOffset();
+      this.player.setStageShift(shift.dx, shift.dy);
+      this.opponent.setStageShift(shift.dx, shift.dy);
+      this.effects.update(dt);
+
+      if (this.mode === 'title' || this.mode === 'menu' || this.mode === 'transition') {
+        this.player.update(dt);
+        this.opponent.update(dt);
+        return;
+      }
+
+      if (this.mode === 'ended') {
+        this.player.update(dt);
+        this.opponent.update(dt);
+        if (this.endDelayTimer > 0) {
+          this.endDelayTimer = Math.max(0, this.endDelayTimer - dt);
+          if (this.endDelayTimer === 0 && this.pendingOutcome) {
+            this.presentOutcome(this.pendingOutcome);
+            this.pendingOutcome = null;
+          }
+        }
+        return;
+      }
+
+      this.combat.update(dt, this.player);
+
+      if (this.combat.hitStopTimer > 0) {
+        this.hud.update({
+          level: this.currentLevel,
+          player: this.player,
+          opponent: this.opponent,
+          combat: this.combat,
+          timeRemaining: this.timeRemaining,
+          bossPhase: this.ai.phase
+        });
+        return;
+      }
+
+      this.processGameplayActions(actions);
+
+      this.cues.update(dt);
+      this.ai.update(dt, {
+        level: this.currentLevel,
+        player: this.player,
+        opponent: this.opponent,
+        cues: this.cues,
+        combat: this.combat,
+        audio: this.audio,
+        onPhaseChange: (phase) => {
+          this.audio.playCrowdCheer();
+          this.hud.showPhaseBanner('PHASE ' + phase, 'CHAMPION INTENSITY RISING!');
+        }
+      });
+
+      this.player.update(dt);
+      this.opponent.update(dt);
+      this.input.updateCueHighlights(this.cues.activeCue, this.cues.counterWindow);
+
+      if (this.currentLevel.hasTimer) {
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+      }
+
+      this.checkBoutOutcome();
+
+      this.hud.update({
+        level: this.currentLevel,
+        player: this.player,
+        opponent: this.opponent,
+        combat: this.combat,
+        timeRemaining: this.timeRemaining,
+        bossPhase: this.ai.phase
+      });
+    }
+
+    processGameplayActions(actions) {
+      for (const action of actions) {
+        if (action === 'blockHigh' || action === 'blockLow') {
+          const lane = action === 'blockHigh' ? 'high' : 'low';
+          const hadCounterBefore = Boolean(this.cues.counterWindow);
+          this.combat.handlePlayerBlock(this.player, this.opponent, lane, this.audio);
+          if (!hadCounterBefore && this.cues.counterWindow && this.currentLevel.tutorial && !this.tutorialDismissed && this.tutorialStep === 0) {
+            this.tutorialStep = 1;
+            this.hud.showTutorialStep(1);
+          }
+        } else if (action === 'counter') {
+          const hadCounter = Boolean(this.cues.counterWindow);
+          this.combat.handlePlayerCounter(this.player, this.opponent, this.audio);
+          if (hadCounter && this.currentLevel.tutorial && !this.tutorialDismissed && this.tutorialStep === 1) {
+            this.tutorialStep = 2;
+            this.hud.showTutorialStep(2);
+          }
+        } else if (action === 'dodge') {
+          this.combat.handlePlayerDodge(this.player, this.opponent, this.audio);
+          if (this.currentLevel.tutorial && !this.tutorialDismissed && this.tutorialStep === 2) {
+            this.tutorialDismissed = true;
+            this.hud.hideTutorial();
+          }
+        }
+      }
+    }
+
+    checkBoutOutcome() {
+      if (this.opponent.hp <= 0) {
+        this.triggerBoutEnd({
+          won: true,
+          reason: this.opponent.name + ' knocked out!'
+        });
+        return;
+      }
+
+      if (this.player.hp <= 0) {
+        this.triggerBoutEnd({
+          won: false,
+          reason: 'Watch the shrinking circle and click BLOCK!'
+        });
+        return;
+      }
+
+      if (this.currentLevel.hasTimer && this.timeRemaining <= 0) {
+        const playerPct = this.player.hp / this.player.maxHp;
+        const oppPct = this.opponent.hp / this.opponent.maxHp;
+        if (this.combat.score >= this.currentLevel.targetScore || playerPct >= oppPct) {
+          this.triggerBoutEnd({
+            won: true,
+            reason: 'Decision win! Scored ' + this.combat.score.toLocaleString() + ' pts.'
+          });
+        } else {
+          this.triggerBoutEnd({
+            won: false,
+            reason: 'Time up! Score ' + this.currentLevel.targetScore.toLocaleString() + '+ or finish with higher HP.'
+          });
+        }
+      }
+    }
+
+    triggerBoutEnd(outcome) {
+      this.mode = 'ended';
+      this.input.setActionBarMode(false);
+      this.cues.clear();
+      this.hud.hideTutorial();
+      this.pendingOutcome = outcome;
+      this.endDelayTimer = 0.8;
+
+      if (outcome.won) {
+        this.player.setState(FIGHTER_STATES.VICTORY, 5);
+        if (this.opponent.hp > 0) {
+          this.opponent.setState(FIGHTER_STATES.HIT, 0.5);
+        }
+        this.audio.playKO();
+        this.audio.playVictoryFanfare();
+        if (this.currentLevel.id === LEVELS.length) {
+          this.effects.spawnConfetti(CANVAS_WIDTH, 90);
+        }
+      } else {
+        this.opponent.setState(FIGHTER_STATES.VICTORY, 5);
+        this.audio.playBell();
+        this.audio.playDefeatTone();
+      }
+    }
+
+    computeStars(score, level) {
+      const thresholds = level.starThresholds;
+      if (score >= thresholds[2]) return 3;
+      if (score >= thresholds[1]) return 2;
+      if (score >= thresholds[0]) return 1;
+      return 1;
+    }
+
+    presentOutcome(outcome) {
+      if (outcome.won) {
+        const stars = this.computeStars(this.combat.score, this.currentLevel);
+        this.save.recordLevelWin(this.currentLevel.id, this.combat.score, stars, LEVELS.length);
+        this.screens.showWin({
+          level: this.currentLevel,
+          score: this.combat.score,
+          stars: stars,
+          maxCombo: this.combat.maxCombo,
+          perfectCount: this.combat.perfectCount,
+          isFinalLevel: this.currentLevel.id === LEVELS.length,
+          reason: outcome.reason
+        });
+      } else {
+        this.screens.showLose({
+          level: this.currentLevel,
+          score: this.combat.score,
+          reason: outcome.reason
+        });
+      }
+    }
+
+    render() {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.scale(this.dpr, this.dpr);
+
+      const shake = this.effects.getShakeOffset();
+      ctx.translate(shake.x, shake.y);
+
+      this.arena.renderBackground(ctx, this.currentLevel);
+      this.arena.renderRing(ctx, this.currentLevel);
+
+      this.opponent.render(ctx);
+      this.player.render(ctx);
+
+      if (this.mode === 'playing') {
+        this.cues.render(ctx);
+      }
+
+      this.effects.render(ctx, CANVAS_WIDTH, CANVAS_HEIGHT);
+      ctx.restore();
+    }
+  }
+
+  function bootGame() {
+    if (window.__g0209Game) return;
+    const game = new BoxingGame();
+    game.start();
+    window.__g0209Game = game;
+  }
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', bootGame);
+  } else {
+    bootGame();
+  }
+})(window.G0209 = window.G0209 || {});
+
+  </script>
 </body>
 </html>
