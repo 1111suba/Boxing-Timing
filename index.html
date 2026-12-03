@@ -1326,7 +1326,8 @@ body {
     counter: ['Space', 'KeyW', 'ArrowUp'],
     dodge: ['KeyS', 'ArrowDown'],
     pause: ['Escape', 'KeyP'],
-    restart: ['KeyR']
+    restart: ['KeyR'],
+    mute: ['KeyM']
   };
 })(window.G0209 = window.G0209 || {});
 
@@ -4169,7 +4170,7 @@ body {
       if (!bar) return;
       bar.innerHTML = `
         <div class="hud-actions">
-          <button type="button" class="hud-btn" id="hudBtnMute" title="Toggle Sound">SOUND: ON</button>
+          <button type="button" class="hud-btn" id="hudBtnMute" title="Mute / Unmute Audio (M)">🔊 MUTE</button>
           <button type="button" class="hud-btn" id="hudBtnRestart" title="Restart Level (R)">RESTART</button>
           <button type="button" class="hud-btn" id="hudBtnPause" title="Pause (P / Esc)">PAUSE</button>
         </div>
@@ -4192,7 +4193,7 @@ body {
 
     setMuteLabel(muted) {
       if (this.elements.btnMute) {
-        this.elements.btnMute.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
+        this.elements.btnMute.textContent = muted ? '🔇 MUTED' : '🔊 MUTE';
         this.elements.btnMute.classList.toggle('is-muted', muted);
       }
     }
@@ -4358,7 +4359,7 @@ body {
             <div class="title-career">
               <span class="career-pill">★ ${opts.totalStars} / 15</span>
               <span class="career-pill">PTS ${(opts.totalScore || 0).toLocaleString()}</span>
-              <button type="button" class="hud-btn" id="btnTitleMute">${opts.muted ? 'SOUND: OFF' : 'SOUND: ON'}</button>
+              <button type="button" class="hud-btn ${opts.muted ? 'is-muted' : ''}" id="btnTitleMute" title="Mute / Unmute Audio (M)">${opts.muted ? '🔇 MUTED' : '🔊 MUTE'}</button>
             </div>
           </div>
 
@@ -4416,9 +4417,21 @@ body {
       document.getElementById('btnTitleMute').addEventListener('click', () => {
         if (this.callbacks.onToggleMute) {
           const nowMuted = this.callbacks.onToggleMute();
-          document.getElementById('btnTitleMute').textContent = nowMuted ? 'SOUND: OFF' : 'SOUND: ON';
+          this.syncMuteButtons(nowMuted);
         }
       });
+    }
+
+    syncMuteButtons(muted) {
+      const titleBtn = document.getElementById('btnTitleMute');
+      if (titleBtn) {
+        titleBtn.textContent = muted ? '🔇 MUTED' : '🔊 MUTE';
+        titleBtn.classList.toggle('is-muted', muted);
+      }
+      const pauseBtn = document.getElementById('btnPauseMute');
+      if (pauseBtn) {
+        pauseBtn.textContent = muted ? '🔇 MUTED' : '🔊 MUTE';
+      }
     }
 
     showLevelSelect(levels, saveManager) {
@@ -4491,7 +4504,7 @@ body {
             <div class="modal-actions">
               <button type="button" class="btn btn-primary" id="btnPauseResume">RESUME</button>
               <button type="button" class="btn btn-secondary" id="btnPauseRestart">RESTART</button>
-              <button type="button" class="btn btn-ghost" id="btnPauseMute">${opts.muted ? 'SOUND: OFF' : 'SOUND: ON'}</button>
+              <button type="button" class="btn btn-ghost" id="btnPauseMute">${opts.muted ? '🔇 MUTED' : '🔊 MUTE'}</button>
               <button type="button" class="btn btn-ghost" id="btnPauseLevels">LEVEL SELECT</button>
             </div>
           </div>
@@ -4507,7 +4520,7 @@ body {
       document.getElementById('btnPauseMute').addEventListener('click', () => {
         if (this.callbacks.onToggleMute) {
           const nowMuted = this.callbacks.onToggleMute();
-          document.getElementById('btnPauseMute').textContent = nowMuted ? 'SOUND: OFF' : 'SOUND: ON';
+          this.syncMuteButtons(nowMuted);
         }
       });
       document.getElementById('btnPauseLevels').addEventListener('click', () => {
@@ -4844,6 +4857,12 @@ body {
       const actions = this.input.consumeActions();
 
       for (const action of actions) {
+        if (action === 'mute') {
+          const muted = this.audio.toggleMute();
+          this.hud.setMuteLabel(muted);
+          this.screens.syncMuteButtons(muted);
+          continue;
+        }
         if (action === 'pause' && (this.mode === 'playing' || this.mode === 'paused')) {
           this.togglePause();
           return;
