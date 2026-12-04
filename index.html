@@ -3011,16 +3011,18 @@ body {
         accessory: 'pompadour'
       },
       ai: {
-        telegraphDuration: 0.96,
-        perfectWindow: 0.21,
-        goodWindow: 0.36,
-        lateWindow: 0.48,
+        telegraphDuration: 0.72,
+        punchDuration: 0.21,
+        comboGap: 0.16,
+        perfectWindow: 0.19,
+        goodWindow: 0.33,
+        lateWindow: 0.44,
         attackDamage: 11,
-        minDelay: 0.95,
-        maxDelay: 1.45,
-        comboChance: 0.65,
+        minDelay: 0.65,
+        maxDelay: 1.05,
+        comboChance: 0.72,
         maxComboLen: 3,
-        feintChance: 0.16,
+        feintChance: 0.18,
         allowedTypes: [CUE_TYPES.HIGH, CUE_TYPES.LOW, CUE_TYPES.FEINT]
       },
       palette: {
@@ -3065,16 +3067,18 @@ body {
         accessory: 'crown'
       },
       ai: {
-        telegraphDuration: 0.88,
-        perfectWindow: 0.19,
-        goodWindow: 0.34,
-        lateWindow: 0.45,
+        telegraphDuration: 0.62,
+        punchDuration: 0.18,
+        comboGap: 0.12,
+        perfectWindow: 0.18,
+        goodWindow: 0.31,
+        lateWindow: 0.41,
         attackDamage: 12,
-        minDelay: 0.86,
-        maxDelay: 1.35,
-        comboChance: 0.75,
+        minDelay: 0.5,
+        maxDelay: 0.88,
+        comboChance: 0.82,
         maxComboLen: 3,
-        feintChance: 0.2,
+        feintChance: 0.22,
         allowedTypes: [CUE_TYPES.HIGH, CUE_TYPES.LOW, CUE_TYPES.FEINT]
       },
       palette: {
@@ -3511,7 +3515,7 @@ body {
     }
 
     update(dt) {
-      this.idlePhase += dt * 4.4;
+      this.idlePhase += dt * (this.isPlayer ? 4.4 : 5.4);
       if (this.flashTimer > 0) {
         this.flashTimer = Math.max(0, this.flashTimer - dt);
       }
@@ -3527,8 +3531,8 @@ body {
         this.setState(FIGHTER_STATES.IDLE, 0);
       }
 
-      const bob = Math.sin(this.idlePhase) * 4;
-      const sway = Math.cos(this.idlePhase * 0.5) * 4 * this.facing;
+      const bob = Math.sin(this.idlePhase) * (this.isPlayer ? 4 : 5);
+      const sway = Math.cos(this.idlePhase * 0.5) * (this.isPlayer ? 4 : 6) * this.facing;
       let offsetX = sway;
       let offsetY = bob;
 
@@ -3537,9 +3541,13 @@ body {
         const arc = Math.sin(p * Math.PI);
         offsetX -= 46 * arc * this.facing;
         offsetY += 18 * arc;
+      } else if (this.state === FIGHTER_STATES.WINDUP) {
+        const coil = Math.sin(Math.min(1, p * 1.15) * Math.PI * 0.5);
+        offsetX -= 12 * coil * this.facing;
+        offsetY += (this.attackLane === 'low' ? 12 : -4) * coil;
       } else if (this.state === FIGHTER_STATES.COUNTER || this.state === FIGHTER_STATES.PUNCH) {
         const lunge = Math.sin(Math.min(1, p * 1.45) * Math.PI);
-        const stepDepth = this.state === FIGHTER_STATES.COUNTER ? 46 : 38;
+        const stepDepth = this.state === FIGHTER_STATES.COUNTER ? 46 : 42;
         offsetX += stepDepth * lunge * this.facing;
         if (this.punchStyle === 'bodyHook') {
           offsetY += 12 * lunge;
@@ -3548,12 +3556,13 @@ body {
         }
       } else if (this.state === FIGHTER_STATES.HIT) {
         const recoil = 1 - p;
-        offsetX -= 28 * recoil * this.facing;
-        offsetY -= 6 * recoil;
+        offsetX -= 32 * recoil * this.facing;
+        offsetY -= 8 * recoil;
       } else if (this.state === FIGHTER_STATES.KO) {
-        const fall = Math.min(1, this.stateTimer / 0.55);
-        offsetX -= 68 * fall * this.facing;
-        offsetY += 72 * fall;
+        const fall = Math.min(1, this.stateTimer / 0.52);
+        const bounce = fall >= 1 ? Math.abs(Math.sin((this.stateTimer - 0.52) * 14)) * Math.max(0, 1 - (this.stateTimer - 0.52) * 3) * -10 : 0;
+        offsetX -= 74 * fall * this.facing;
+        offsetY += 74 * fall + bounce;
       }
 
       this.x = this.baseX + this.stageShiftX + offsetX;
@@ -3623,20 +3632,29 @@ body {
       };
 
       if (this.state === FIGHTER_STATES.WINDUP) {
-        const pull = Math.sin(Math.min(1, p * 1.1) * Math.PI * 0.5);
+        const pull = Math.sin(Math.min(1, p * 1.15) * Math.PI * 0.5);
         const isLow = this.attackLane === 'low';
         const isFeint = this.attackLane === 'feint';
-        pose.torsoLean = -0.18 * pull;
-        pose.headTilt = -0.08 * pull;
-        pose.frontArm = {
-          x: 16 - 32 * pull,
-          y: isLow ? -92 + 12 * pull : -134 - 10 * pull,
-          angle: isLow ? 0.35 : -0.8,
-          scale: 1.08 + 0.14 * pull
-        };
-        pose.backArm = { x: 26, y: -134, angle: -0.45, scale: 0.96 };
-        pose.gloveGlow = 0.35 + 0.65 * Math.abs(Math.sin(p * Math.PI * 3));
-        pose.gloveGlowColor = isFeint ? '#c26dff' : isLow ? '#ff6b4a' : this.attackLane === 'high' ? '#2ae8ff' : '#ffd147';
+        const isHigh = this.attackLane === 'high';
+        if (isFeint) {
+          const fake = Math.sin(p * Math.PI * 2.5);
+          pose.torsoLean = 0.08 + fake * 0.12;
+          pose.headTilt = -0.05;
+          pose.frontArm = { x: 34 + fake * 14, y: -136, angle: -0.45, scale: 1.06 };
+          pose.backArm = { x: 24, y: -132, angle: -0.55, scale: 0.96 };
+        } else {
+          pose.torsoLean = (isLow ? 0.12 : -0.22) * pull;
+          pose.headTilt = (isLow ? 0.08 : -0.1) * pull;
+          pose.frontArm = {
+            x: (isHigh ? 10 : 16) - 36 * pull,
+            y: isLow ? -86 + 14 * pull : isHigh ? -144 - 10 * pull : -134 - 10 * pull,
+            angle: isLow ? 0.42 : -0.88,
+            scale: 1.08 + 0.18 * pull
+          };
+          pose.backArm = { x: 28, y: isLow ? -122 : -138, angle: -0.45, scale: 0.96 };
+        }
+        pose.gloveGlow = 0.4 + 0.6 * Math.abs(Math.sin(p * Math.PI * 3.5));
+        pose.gloveGlowColor = isFeint ? '#c26dff' : isLow ? '#ff6b4a' : isHigh ? '#2ae8ff' : '#ffd147';
       } else if (this.state === FIGHTER_STATES.PUNCH) {
         const snap = p < 0.32 ? p / 0.32 : 1 - (p - 0.32) / 0.68;
         const smoothSnap = Math.sin(Math.min(1, snap) * Math.PI * 0.5);
@@ -3992,8 +4010,14 @@ body {
       }
 
       if (this.palette.accessory !== 'visor') {
+        const aggressive = this.state === FIGHTER_STATES.WINDUP || this.state === FIGHTER_STATES.PUNCH || this.state === FIGHTER_STATES.COUNTER;
+        ctx.save();
+        ctx.translate(7.5, -5);
+        ctx.rotate(aggressive ? 0.22 : this.state === FIGHTER_STATES.HIT ? -0.25 : 0.05);
         ctx.fillStyle = '#111624';
-        ctx.fillRect(3, -7, 9, 4);
+        ctx.fillRect(-4.5, -2.5, 9.5, 3.6);
+        ctx.restore();
+
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.arc(8, -1, 3.2, 0, Math.PI * 2);
@@ -4742,8 +4766,8 @@ body {
       const phaseChanged = nextPhase !== this.phase;
       this.phase = nextPhase;
 
-      const speedScale = nextPhase === 1 ? 1.0 : nextPhase === 2 ? 0.94 : 0.88;
-      const comboBonus = nextPhase === 1 ? 0 : 0.1;
+      const speedScale = nextPhase === 1 ? 1.0 : nextPhase === 2 ? 0.9 : 0.82;
+      const comboBonus = nextPhase === 1 ? 0 : 0.12;
       return { phase: nextPhase, speedScale: speedScale, comboBonus: comboBonus, phaseChanged: phaseChanged };
     }
 
@@ -4776,32 +4800,35 @@ body {
       if (cues.activeCue) {
         const cueY = cues.activeCue.type === CUE_TYPES.LOW ? player.y - 102 : player.y - 148;
         cues.updatePosition((player.x + opponent.x) * 0.5 - 24, cueY);
+        const punchDur = level.ai.punchDuration || 0.26;
+        const strikeDelay = Math.min(0.08, punchDur * 0.3);
+        const cueEndDelay = Math.max(0.16, punchDur * 0.92);
 
         if (!cues.activeCue.punchStarted && cues.activeCue.elapsed >= cues.activeCue.telegraphDuration) {
           const cue = cues.activeCue;
           cue.punchStarted = true;
           if (cue.type === CUE_TYPES.FEINT) {
-            opponent.setState(FIGHTER_STATES.FEINT, 0.25);
+            opponent.setState(FIGHTER_STATES.FEINT, 0.22);
             combat.resolveOpponentStrike(player, opponent, cue, audio);
           } else {
-            opponent.setState(FIGHTER_STATES.PUNCH, 0.28, { attackLane: cue.type });
+            opponent.setState(FIGHTER_STATES.PUNCH, punchDur, { attackLane: cue.type });
           }
         }
 
         if (
           cues.activeCue.punchStarted &&
           !cues.activeCue.strikeTriggered &&
-          cues.activeCue.elapsed >= cues.activeCue.telegraphDuration + 0.08
+          cues.activeCue.elapsed >= cues.activeCue.telegraphDuration + strikeDelay
         ) {
           const cue = cues.activeCue;
           opponent.updateCollisionBoxes();
           combat.resolveOpponentStrike(player, opponent, cue, audio);
         }
 
-        if (cues.activeCue.elapsed >= cues.activeCue.telegraphDuration + 0.26) {
+        if (cues.activeCue.elapsed >= cues.activeCue.telegraphDuration + cueEndDelay) {
           cues.activeCue = null;
           if (this.comboRemaining > 0) {
-            this.pendingComboGap = 0.26;
+            this.pendingComboGap = level.ai.comboGap || 0.22;
           } else {
             const span = level.ai.maxDelay - level.ai.minDelay;
             this.cooldown = (level.ai.minDelay + Math.random() * span) * mods.speedScale;

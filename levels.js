@@ -198,16 +198,18 @@
         accessory: 'pompadour'
       },
       ai: {
-        telegraphDuration: 0.96,
-        perfectWindow: 0.21,
-        goodWindow: 0.36,
-        lateWindow: 0.48,
+        telegraphDuration: 0.72,
+        punchDuration: 0.21,
+        comboGap: 0.16,
+        perfectWindow: 0.19,
+        goodWindow: 0.33,
+        lateWindow: 0.44,
         attackDamage: 11,
-        minDelay: 0.95,
-        maxDelay: 1.45,
-        comboChance: 0.65,
+        minDelay: 0.65,
+        maxDelay: 1.05,
+        comboChance: 0.72,
         maxComboLen: 3,
-        feintChance: 0.16,
+        feintChance: 0.18,
         allowedTypes: [CUE_TYPES.HIGH, CUE_TYPES.LOW, CUE_TYPES.FEINT]
       },
       palette: {
@@ -252,16 +254,18 @@
         accessory: 'crown'
       },
       ai: {
-        telegraphDuration: 0.88,
-        perfectWindow: 0.19,
-        goodWindow: 0.34,
-        lateWindow: 0.45,
+        telegraphDuration: 0.62,
+        punchDuration: 0.18,
+        comboGap: 0.12,
+        perfectWindow: 0.18,
+        goodWindow: 0.31,
+        lateWindow: 0.41,
         attackDamage: 12,
-        minDelay: 0.86,
-        maxDelay: 1.35,
-        comboChance: 0.75,
+        minDelay: 0.5,
+        maxDelay: 0.88,
+        comboChance: 0.82,
         maxComboLen: 3,
-        feintChance: 0.2,
+        feintChance: 0.22,
         allowedTypes: [CUE_TYPES.HIGH, CUE_TYPES.LOW, CUE_TYPES.FEINT]
       },
       palette: {
