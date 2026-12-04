@@ -2186,9 +2186,25 @@ body {
       this.playBell();
     }
 
+    playClap(delay) {
+      this.playNoise(0.065, 1450, 0.14, delay || 0);
+      this.playNoise(0.05, 2200, 0.08, (delay || 0) + 0.01);
+    }
+
+    playWhistle(delay) {
+      const d = delay || 0;
+      this.playTone(2350, 2680, 0.11, 'sine', 0.065, d);
+      this.playTone(2680, 2480, 0.13, 'sine', 0.055, d + 0.11);
+    }
+
     playCrowdCheer() {
-      this.playNoise(0.65, 950, 0.14);
-      this.playNoise(0.55, 1650, 0.1, 0.12);
+      this.playNoise(0.85, 920, 0.13, 0);
+      this.playNoise(0.75, 1620, 0.09, 0.12);
+      const clapTimes = [0.06, 0.2, 0.34, 0.48, 0.62, 0.78];
+      clapTimes.forEach((t, idx) => {
+        this.playClap(t + (idx % 2 === 0 ? 0 : 0.02));
+      });
+      this.playWhistle(0.14);
     }
 
     playVictoryFanfare() {
@@ -2456,6 +2472,7 @@ body {
       this.rings = [];
       this.floatingTexts = [];
       this.confetti = [];
+      this.crowdCheers = [];
       this.shakeTime = 0;
       this.shakeIntensity = 0;
       this.shakeEnabled = true;
@@ -2468,6 +2485,7 @@ body {
       this.rings.length = 0;
       this.floatingTexts.length = 0;
       this.confetti.length = 0;
+      this.crowdCheers.length = 0;
       this.shakeTime = 0;
       this.shakeIntensity = 0;
       this.shakeEnabled = true;
@@ -2553,6 +2571,23 @@ body {
       }
     }
 
+    spawnCrowdCheerPop(width) {
+      this.crowdCheers.length = 0;
+      const slots = [90, 165, 240, 320, 480, 640, 720, 795, 870];
+      const colors = ['#2ae8ff', '#ffd147', '#38f29b', '#ff934f', '#ffd147', '#2ae8ff', '#38f29b', '#ffd147', '#ff934f'];
+      slots.forEach((x, idx) => {
+        this.crowdCheers.push({
+          x: x + ((idx % 2 === 0 ? -1 : 1) * 6),
+          baseY: 540,
+          targetY: 474 + (idx % 3) * 8,
+          color: colors[idx % colors.length],
+          phase: idx * 0.75,
+          life: 2.0,
+          maxLife: 2.0
+        });
+      });
+    }
+
     update(dt) {
       if (this.shakeTime > 0) {
         this.shakeTime = Math.max(0, this.shakeTime - dt);
@@ -2610,6 +2645,15 @@ body {
         c.y += c.vy * dt;
         c.rot += c.vRot * dt;
       }
+
+      for (let i = this.crowdCheers.length - 1; i >= 0; i -= 1) {
+        const ch = this.crowdCheers[i];
+        ch.life -= dt;
+        ch.phase += dt * 11;
+        if (ch.life <= 0) {
+          this.crowdCheers.splice(i, 1);
+        }
+      }
     }
 
     getShakeOffset() {
@@ -2652,6 +2696,54 @@ body {
         ctx.rotate(c.rot);
         ctx.fillStyle = c.color;
         ctx.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
+        ctx.restore();
+      }
+
+      for (const ch of this.crowdCheers) {
+        const elapsed = ch.maxLife - ch.life;
+        const popIn = Math.min(1, elapsed / 0.18);
+        const fadeOut = ch.life < 0.35 ? Math.max(0, ch.life / 0.35) : 1;
+        const jump = Math.abs(Math.sin(ch.phase * 0.55)) * 10;
+        const cy = ch.baseY - (ch.baseY - ch.targetY) * (1 - Math.pow(1 - popIn, 3)) - jump;
+        const clap = Math.abs(Math.sin(ch.phase));
+
+        ctx.save();
+        ctx.globalAlpha = fadeOut * 0.94;
+        ctx.translate(ch.x, cy);
+
+        // Simple spectator torso & head silhouette
+        ctx.fillStyle = '#11182c';
+        ctx.strokeStyle = ch.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-14, 14, 28, 42, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Clapping hands motion
+        const handSpread = 4 + clap * 11;
+        ctx.strokeStyle = ch.color;
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-12, 22);
+        ctx.lineTo(-handSpread, -4);
+        ctx.moveTo(12, 22);
+        ctx.lineTo(handSpread, -4);
+        ctx.stroke();
+
+        // Small clap spark when hands meet
+        if (clap < 0.25) {
+          ctx.fillStyle = '#ffd147';
+          ctx.beginPath();
+          ctx.arc(0, -10, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 
@@ -6000,7 +6092,7 @@ body {
       this.cues.clear();
       this.hud.hideTutorial();
       this.pendingOutcome = outcome;
-      this.endDelayTimer = 0.8;
+      this.endDelayTimer = outcome.won ? 1.15 : 0.8;
 
       if (outcome.won) {
         this.player.setState(FIGHTER_STATES.VICTORY, 5);
@@ -6010,6 +6102,7 @@ body {
         } else {
           this.hud.showPhaseBanner('KNOCKOUT!', this.opponent.name + ' IS DOWN!');
         }
+        this.effects.spawnCrowdCheerPop(CANVAS_WIDTH);
         this.audio.playKO();
         this.audio.playVictoryFanfare();
         if (this.currentLevel.id === LEVELS.length) {
