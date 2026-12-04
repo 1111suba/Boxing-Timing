@@ -2168,6 +2168,212 @@ body {
   color: var(--text-muted);
 }
 
+/* Player & Performance Statistics */
+.perf-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.perf-strip span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-main);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(7, 10, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.perf-strip b {
+  color: var(--accent-cyan);
+  margin-right: 3px;
+}
+
+.stats-panel {
+  width: min(100%, 840px);
+  padding: 13px 18px;
+}
+
+.stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.kpi-card {
+  background: rgba(8, 12, 24, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.kpi-card span {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.kpi-card strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--accent-gold);
+}
+
+.kpi-card small {
+  font-size: 9px;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.timing-dist-box {
+  background: rgba(8, 12, 24, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 8px 11px;
+  margin-bottom: 9px;
+  text-align: left;
+}
+
+.timing-dist-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.timing-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10px;
+}
+
+.lg-perf { color: var(--accent-gold); }
+.lg-good { color: var(--accent-mint); }
+.lg-ok { color: var(--accent-cyan); }
+.lg-miss { color: var(--accent-coral); }
+
+.timing-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: flex;
+  margin-bottom: 7px;
+}
+
+.tb-perf { background: var(--accent-gold); height: 100%; }
+.tb-good { background: var(--accent-mint); height: 100%; }
+.tb-ok { background: var(--accent-cyan); height: 100%; }
+.tb-miss { background: var(--accent-coral); height: 100%; }
+.tb-empty { background: rgba(255, 255, 255, 0.14); height: 100%; }
+
+.combat-mini-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.combat-mini-pills span {
+  font-size: 10px;
+  color: var(--text-main);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.combat-mini-pills b {
+  color: var(--accent-cyan);
+  margin-right: 4px;
+}
+
+.stats-split-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+}
+
+.stats-subbox {
+  background: rgba(8, 12, 24, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stats-subbox-title {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--accent-gold);
+  margin-bottom: 2px;
+  text-align: left;
+}
+
+.stats-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mini-lvl {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  margin-right: 6px;
+}
+
+.mini-stars {
+  color: var(--accent-gold);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.mini-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.mini-score {
+  font-size: 11px;
+  color: var(--accent-mint);
+}
+
 @media (max-width: 820px) {
   .title-screen {
     padding: 8px 12px 10px;
@@ -2321,8 +2527,13 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .settings-grid {
+  .settings-grid,
+  .stats-split-grid {
     grid-template-columns: 1fr;
+  }
+
+  .stats-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .bout-name {
@@ -2864,6 +3075,34 @@ body.reduced-motion *::after {
     };
   }
 
+  function createDefaultPlayerStats() {
+    return {
+      matchesPlayed: 0,
+      wins: 0,
+      losses: 0,
+      knockouts: 0,
+      decisionWins: 0,
+      winStreak: 0,
+      bestWinStreak: 0,
+      totalScore: 0,
+      bestSingleScore: 0,
+      highestCombo: 0,
+      bestAccuracy: 0,
+      fastestKoSec: 0,
+      totalPlayTimeSec: 0,
+      perfectBlocks: 0,
+      goodBlocks: 0,
+      lateBlocks: 0,
+      missedBlocks: 0,
+      countersLanded: 0,
+      countersWhiffed: 0,
+      dodges: 0,
+      feintsHeld: 0,
+      damageDealt: 0,
+      damageTaken: 0
+    };
+  }
+
   function createDefaultSave() {
     return {
       unlockedLevel: 1,
@@ -2873,6 +3112,7 @@ body.reduced-motion *::after {
       muted: false,
       tutorialDismissed: false,
       settings: createDefaultSettings(),
+      playerStats: createDefaultPlayerStats(),
       boxerStats: {},
       levels: {
         1: { bestScore: 0, stars: 0, cleared: false },
@@ -2906,6 +3146,7 @@ body.reduced-motion *::after {
           muted: Boolean(parsed.muted),
           tutorialDismissed: Boolean(parsed.tutorialDismissed),
           settings: Object.assign(createDefaultSettings(), parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}),
+          playerStats: Object.assign(createDefaultPlayerStats(), parsed.playerStats && typeof parsed.playerStats === 'object' ? parsed.playerStats : {}),
           boxerStats: parsed.boxerStats && typeof parsed.boxerStats === 'object' ? Object.assign({}, parsed.boxerStats) : {},
           levels: { ...fallback.levels }
         };
@@ -3062,6 +3303,71 @@ body.reduced-motion *::after {
         kos: prev.kos + (isKO ? 1 : 0)
       };
       this.save();
+    }
+
+    getPlayerStats() {
+      if (!this.data.playerStats || typeof this.data.playerStats !== 'object') {
+        this.data.playerStats = createDefaultPlayerStats();
+      }
+      return this.data.playerStats;
+    }
+
+    recordMatchStats(summary) {
+      if (!summary) return;
+      const st = this.getPlayerStats();
+      st.matchesPlayed += 1;
+      if (summary.won) {
+        st.wins += 1;
+        st.winStreak += 1;
+        st.bestWinStreak = Math.max(st.bestWinStreak, st.winStreak);
+        if (summary.isKO) {
+          st.knockouts += 1;
+          const koTime = Math.max(1, Math.round(summary.durationSec || 0));
+          if (st.fastestKoSec === 0 || koTime < st.fastestKoSec) {
+            st.fastestKoSec = koTime;
+          }
+        } else {
+          st.decisionWins += 1;
+        }
+      } else {
+        st.losses += 1;
+        st.winStreak = 0;
+      }
+
+      st.totalScore += Math.max(0, Math.round(summary.score || 0));
+      st.bestSingleScore = Math.max(st.bestSingleScore, Math.round(summary.score || 0));
+      st.highestCombo = Math.max(st.highestCombo, summary.maxCombo || 0);
+      st.bestAccuracy = Math.max(st.bestAccuracy, summary.accuracy || 0);
+      st.totalPlayTimeSec += Math.max(1, Math.round(summary.durationSec || 0));
+      st.perfectBlocks += summary.perfectCount || 0;
+      st.goodBlocks += summary.goodCount || 0;
+      st.lateBlocks += summary.lateCount || 0;
+      st.missedBlocks += summary.missCount || 0;
+      st.countersLanded += summary.countersLanded || 0;
+      st.countersWhiffed += summary.countersWhiffed || 0;
+      st.dodges += summary.dodgeCount || 0;
+      st.feintsHeld += summary.feintsBaited || 0;
+      st.damageDealt += Math.round(summary.damageDealt || 0);
+      st.damageTaken += Math.round(summary.damageTaken || 0);
+      this.save();
+    }
+
+    getCareerSummary() {
+      const st = this.getPlayerStats();
+      const defenses = st.perfectBlocks + st.goodBlocks + st.lateBlocks + st.dodges + st.feintsHeld;
+      const totalDefenses = defenses + st.missedBlocks;
+      const accuracy = totalDefenses > 0 ? Math.round((defenses / totalDefenses) * 100) : 0;
+      const winRate = st.matchesPlayed > 0 ? Math.round((st.wins / st.matchesPlayed) * 100) : 0;
+      const koRate = st.wins > 0 ? Math.round((st.knockouts / st.wins) * 100) : 0;
+      const totalCounters = st.countersLanded + st.countersWhiffed;
+      const counterAccuracy = totalCounters > 0 ? Math.round((st.countersLanded / totalCounters) * 100) : 0;
+      return Object.assign({}, st, {
+        accuracy: accuracy,
+        winRate: winRate,
+        koRate: koRate,
+        counterAccuracy: counterAccuracy,
+        totalDefenses: totalDefenses
+      });
     }
 
     resetProgress() {
@@ -6132,7 +6438,14 @@ body.reduced-motion *::after {
       this.maxCombo = 0;
       this.perfectCount = 0;
       this.goodCount = 0;
+      this.lateCount = 0;
       this.missCount = 0;
+      this.dodgeCount = 0;
+      this.feintsBaited = 0;
+      this.countersLanded = 0;
+      this.countersWhiffed = 0;
+      this.damageDealt = 0;
+      this.damageTaken = 0;
       this.lastGrade = null;
       this.lastGradeTimer = 0;
       this.hitStopTimer = 0;
@@ -6150,7 +6463,14 @@ body.reduced-motion *::after {
       this.maxCombo = 0;
       this.perfectCount = 0;
       this.goodCount = 0;
+      this.lateCount = 0;
       this.missCount = 0;
+      this.dodgeCount = 0;
+      this.feintsBaited = 0;
+      this.countersLanded = 0;
+      this.countersWhiffed = 0;
+      this.damageDealt = 0;
+      this.damageTaken = 0;
       this.lastGrade = null;
       this.lastGradeTimer = 0;
       this.hitStopTimer = 0;
@@ -6189,6 +6509,7 @@ body.reduced-motion *::after {
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         if (result.grade.id === 'PERFECT') this.perfectCount += 1;
         else if (result.grade.id === 'GOOD') this.goodCount += 1;
+        else if (result.grade.id === 'LATE') this.lateCount += 1;
 
         if (this.useStamina) {
           this.adjustStamina(player, result.grade.staminaGain * this.staminaMult);
@@ -6232,6 +6553,7 @@ body.reduced-motion *::after {
 
       const cw = this.cues.consumeCounterWindow();
       if (!cw) {
+        this.countersWhiffed += 1;
         player.setState(FIGHTER_STATES.COUNTER, FIGHTER_DEFAULTS.counterAnimDuration);
         if (this.useStamina) {
           this.adjustStamina(player, -FIGHTER_DEFAULTS.staminaCounterMissCost);
@@ -6248,7 +6570,10 @@ body.reduced-motion *::after {
       player.setState(FIGHTER_STATES.COUNTER, FIGHTER_DEFAULTS.counterAnimDuration);
       const grade = cw.gradeObj || GRADES.GOOD;
       const damage = Math.round(FIGHTER_DEFAULTS.baseCounterDamage * grade.counterMultiplier * this.powerMult * lowFocusScale);
+      const prevHp = opponent.hp;
       opponent.hp = Math.max(0, opponent.hp - damage);
+      this.damageDealt += Math.max(0, prevHp - opponent.hp);
+      this.countersLanded += 1;
       opponent.flashTimer = 0.14;
       opponent.setState(
         opponent.hp <= 0 ? FIGHTER_STATES.KO : FIGHTER_STATES.HIT,
@@ -6285,6 +6610,7 @@ body.reduced-motion *::after {
         if (cue.type === CUE_TYPES.FEINT || (remaining <= cue.goodWindow && remaining >= -0.1)) {
           cue.resolved = true;
           cue.resolvedGrade = GRADES.DODGE;
+          this.dodgeCount += 1;
           this.combo += 1;
           this.maxCombo = Math.max(this.maxCombo, this.combo);
           const pts = Math.round(GRADES.DODGE.score * this.getComboMultiplier() * this.scoreMult);
@@ -6333,6 +6659,7 @@ body.reduced-motion *::after {
         cue.strikeTriggered = true;
         if (!cue.resolved) {
           cue.resolved = true;
+          this.feintsBaited += 1;
           this.combo += 1;
           this.maxCombo = Math.max(this.maxCombo, this.combo);
           const pts = Math.round(GRADES.FEINT_BAITED.score * this.getComboMultiplier() * this.scoreMult);
@@ -6362,6 +6689,7 @@ body.reduced-motion *::after {
         cue.strikeTriggered = true;
         if (!cue.resolved) {
           cue.resolved = true;
+          this.dodgeCount += 1;
           this.setGradeFeedback(GRADES.DODGE, player.x, player.y - 185);
         }
         return;
@@ -6370,6 +6698,7 @@ body.reduced-motion *::after {
       if (collision.blocked && (!this.requireExactLane || cue.type === player.blockLane || cue.type === CUE_TYPES.STANDARD)) {
         cue.strikeTriggered = true;
         cue.resolved = true;
+        this.goodCount += 1;
         this.combo += 1;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.setGradeFeedback(GRADES.GOOD, strikePoint.x, strikePoint.y - 45);
@@ -6382,7 +6711,9 @@ body.reduced-motion *::after {
       if (collision.hit || cue.elapsed >= cue.telegraphDuration) {
         cue.strikeTriggered = true;
         cue.resolved = true;
+        const prevHp = player.hp;
         player.hp = Math.max(0, player.hp - cue.damage);
+        this.damageTaken += Math.max(0, prevHp - player.hp);
         if (this.useStamina) {
           this.adjustStamina(player, -10);
         }
@@ -6398,6 +6729,31 @@ body.reduced-motion *::after {
         this.effects.spawnImpactBurst(strikePoint.x, strikePoint.y, '#ff4f6d', 16, 260);
         if (audio) audio.playPlayerHit();
       }
+    }
+
+    getMatchMetrics(durationSec) {
+      const cleanDefenses = this.perfectCount + this.goodCount + this.lateCount + this.dodgeCount + this.feintsBaited;
+      const totalAttempts = cleanDefenses + this.missCount;
+      const accuracy = totalAttempts > 0 ? Math.round((cleanDefenses / totalAttempts) * 100) : 100;
+      const totalCounters = this.countersLanded + this.countersWhiffed;
+      const counterAccuracy = totalCounters > 0 ? Math.round((this.countersLanded / totalCounters) * 100) : 100;
+      return {
+        score: this.score,
+        maxCombo: this.maxCombo,
+        perfectCount: this.perfectCount,
+        goodCount: this.goodCount,
+        lateCount: this.lateCount,
+        missCount: this.missCount,
+        dodgeCount: this.dodgeCount,
+        feintsBaited: this.feintsBaited,
+        countersLanded: this.countersLanded,
+        countersWhiffed: this.countersWhiffed,
+        counterAccuracy: counterAccuracy,
+        damageDealt: this.damageDealt,
+        damageTaken: this.damageTaken,
+        accuracy: accuracy,
+        durationSec: Math.max(1, Math.round(durationSec || 0))
+      };
     }
   }
 
@@ -7038,7 +7394,8 @@ body.reduced-motion *::after {
             <div class="title-career">
               <span class="career-pill">★ ${opts.totalStars} / 15</span>
               <span class="career-pill">PTS ${(opts.totalScore || 0).toLocaleString()}</span>
-              <button type="button" class="hud-btn ${opts.muted ? 'is-muted' : ''}" id="btnTitleMute" title="Mute / Unmute Audio (M)">${opts.muted ? '🔇 MUTED' : '🔊 MUTE'}</button>
+              <button type="button" class="hud-btn" id="btnTitleStats" title="Career &amp; Performance Stats">📊 STATS</button>
+              <button type="button" class="hud-btn ${opts.muted ? 'is-muted' : ''}" id="btnTitleMute" title="Mute / Unmute Audio (M)" aria-pressed="${opts.muted ? 'true' : 'false'}">${opts.muted ? '🔇 MUTED' : '🔊 MUTE'}</button>
               <button type="button" class="hud-btn" id="btnTitleSettings" title="Game Settings">⚙️ SETTINGS</button>
             </div>
           </div>
@@ -7133,6 +7490,9 @@ body.reduced-motion *::after {
           const nowMuted = this.callbacks.onToggleMute();
           this.syncMuteButtons(nowMuted);
         }
+      });
+      document.getElementById('btnTitleStats').addEventListener('click', () => {
+        if (this.callbacks.onOpenStats) this.callbacks.onOpenStats('title');
       });
       document.getElementById('btnTitleSettings').addEventListener('click', () => {
         if (this.callbacks.onOpenSettings) this.callbacks.onOpenSettings('title');
@@ -7927,6 +8287,152 @@ body.reduced-motion *::after {
       return `<div class="stars-row" role="img" aria-label="${stars} out of 3 stars">${html}</div>`;
     }
 
+    formatDuration(sec) {
+      const s = Math.max(0, Math.round(sec || 0));
+      if (s < 60) return s + 's';
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return m + 'm ' + rem + 's';
+    }
+
+    renderPerfStrip(m) {
+      if (!m) return '';
+      return `
+        <div class="perf-strip" aria-label="Match performance details">
+          <span><b>PERFECT</b> ${m.perfectCount || 0}</span>
+          <span><b>GOOD</b> ${m.goodCount || 0}</span>
+          <span><b>MISS</b> ${m.missCount || 0}</span>
+          <span><b>COUNTERS</b> ${m.countersLanded || 0}</span>
+          <span><b>DMG</b> ${m.damageDealt || 0}</span>
+          <span><b>TIME</b> ${this.formatDuration(m.durationSec)}</span>
+        </div>
+      `;
+    }
+
+    showStats(opts) {
+      if (!this.root) return;
+      this.stopPreviewLoop();
+      this.root.classList.add('is-blocking');
+
+      const c = opts.career || {};
+      const levels = opts.levels || [];
+      const boxers = opts.boxers || [];
+      const saveManager = opts.saveManager;
+
+      const totalT = (c.perfectBlocks || 0) + (c.goodBlocks || 0) + (c.lateBlocks || 0) + (c.missedBlocks || 0);
+      const pct = (val) => (totalT > 0 ? Math.round((val / totalT) * 100) : 0);
+      const pPct = pct(c.perfectBlocks || 0);
+      const gPct = pct(c.goodBlocks || 0);
+      const lPct = pct(c.lateBlocks || 0);
+      const mPct = Math.max(0, 100 - pPct - gPct - lPct);
+
+      const levelRows = levels.map((lvl) => {
+        const rec = saveManager ? saveManager.getLevelRecord(lvl.id) : { bestScore: 0, stars: 0, cleared: false };
+        return `
+          <div class="stats-mini-row">
+            <span class="mini-lvl">L${lvl.id} ${lvl.name}</span>
+            <span class="mini-stars" aria-label="${rec.stars} out of 3 stars">${'★'.repeat(rec.stars)}${'☆'.repeat(3 - rec.stars)}</span>
+            <b class="mini-score">${rec.bestScore > 0 ? rec.bestScore.toLocaleString() : '—'}</b>
+          </div>
+        `;
+      }).join('');
+
+      const boxerRows = boxers.map((b) => {
+        const rec = saveManager && saveManager.getBoxerRecord ? saveManager.getBoxerRecord(b.id) : { wins: 0, kos: 0 };
+        return `
+          <div class="stats-mini-row">
+            <span class="mini-lvl"><i class="mini-dot" style="background:${b.accent}"></i>${b.shortName}</span>
+            <span class="mini-sub">${rec.kos} KO</span>
+            <b class="mini-score">${rec.wins} WIN${rec.wins === 1 ? '' : 'S'}</b>
+          </div>
+        `;
+      }).join('');
+
+      this.root.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="boxers-panel stats-panel">
+            <div class="panel-header">
+              <div>
+                <div class="modal-tag">PLAYER &amp; PERFORMANCE LEDGER • ${opts.rankTitle || 'ROOKIE'}</div>
+                <h2 class="panel-title">PLAYER STATISTICS</h2>
+              </div>
+              <button type="button" class="btn btn-ghost" id="btnStatsBack">BACK</button>
+            </div>
+
+            <div class="stats-kpi-grid">
+              <div class="kpi-card">
+                <span>RECORD</span>
+                <strong>${c.wins || 0}W – ${c.losses || 0}L</strong>
+                <small>${c.winRate || 0}% Win Rate • Streak ${c.winStreak || 0} (Best ${c.bestWinStreak || 0})</small>
+              </div>
+              <div class="kpi-card">
+                <span>KNOCKOUTS</span>
+                <strong>${c.knockouts || 0} KOs</strong>
+                <small>${c.koRate || 0}% KO Rate • ${c.fastestKoSec ? 'Fastest ' + c.fastestKoSec + 's' : 'No KO yet'}</small>
+              </div>
+              <div class="kpi-card">
+                <span>TIMING ACCURACY</span>
+                <strong>${c.accuracy || 0}%</strong>
+                <small>Best Bout ${c.bestAccuracy || 0}% • Max Combo ${c.highestCombo || 0}x</small>
+              </div>
+              <div class="kpi-card">
+                <span>CAREER SCORE</span>
+                <strong>${(c.totalScore || 0).toLocaleString()}</strong>
+                <small>Best Bout ${(c.bestSingleScore || 0).toLocaleString()} • ${this.formatDuration(c.totalPlayTimeSec)} Ring Time</small>
+              </div>
+            </div>
+
+            <div class="timing-dist-box">
+              <div class="timing-dist-head">
+                <span>BLOCK TIMING BREAKDOWN (${totalT} TOTAL)</span>
+                <div class="timing-legend">
+                  <span class="lg-perf">PERFECT ${c.perfectBlocks || 0} (${pPct}%)</span>
+                  <span class="lg-good">GOOD ${c.goodBlocks || 0} (${gPct}%)</span>
+                  <span class="lg-ok">OK ${c.lateBlocks || 0} (${lPct}%)</span>
+                  <span class="lg-miss">MISS ${c.missedBlocks || 0} (${mPct}%)</span>
+                </div>
+              </div>
+              <div class="timing-bar-track" aria-hidden="true">
+                ${totalT > 0 ? `
+                  <i class="tb-perf" style="width:${pPct}%"></i>
+                  <i class="tb-good" style="width:${gPct}%"></i>
+                  <i class="tb-ok" style="width:${lPct}%"></i>
+                  <i class="tb-miss" style="width:${mPct}%"></i>
+                ` : '<i class="tb-empty" style="width:100%"></i>'}
+              </div>
+              <div class="combat-mini-pills">
+                <span><b>COUNTERS</b> ${c.countersLanded || 0} (${c.counterAccuracy || 0}%)</span>
+                <span><b>DODGES</b> ${c.dodges || 0}</span>
+                <span><b>FEINTS HELD</b> ${c.feintsHeld || 0}</span>
+                <span><b>DMG DEALT</b> ${(c.damageDealt || 0).toLocaleString()}</span>
+                <span><b>DMG TAKEN</b> ${(c.damageTaken || 0).toLocaleString()}</span>
+              </div>
+            </div>
+
+            <div class="stats-split-grid">
+              <div class="stats-subbox">
+                <div class="stats-subbox-title">CAMPAIGN BOUTS (${opts.totalStars || 0} / 15 ★)</div>
+                ${levelRows}
+              </div>
+              <div class="stats-subbox">
+                <div class="stats-subbox-title">BOXER CAREER WINS</div>
+                ${boxerRows}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnStatsBack').addEventListener('click', () => {
+        this.stopPreviewLoop();
+        if (opts.onDone) opts.onDone();
+      });
+
+      this.focusModal('#btnStatsBack', () => {
+        if (opts.onDone) opts.onDone();
+      });
+    }
+
     computePerformanceGrade(accuracy, stars, hpPct) {
       if (stars === 3 && accuracy >= 85 && hpPct >= 70) return 'S';
       if (stars >= 2 && accuracy >= 70) return 'A';
@@ -8000,6 +8506,8 @@ body.reduced-motion *::after {
               <div class="stat-cell stat-pop-3"><span>ACCURACY</span><b>${opts.accuracy != null ? opts.accuracy : 100}%</b></div>
               <div class="stat-cell stat-pop-4"><span>HP LEFT</span><b>${opts.hpPct != null ? opts.hpPct : 100}%</b></div>
             </div>
+
+            ${this.renderPerfStrip(opts.metrics)}
 
             ${nextTeaserHtml}
 
@@ -8098,6 +8606,7 @@ body.reduced-motion *::after {
               <div class="stat-cell stat-pop-3"><span>MAX COMBO</span><b>${opts.maxCombo || 0}x</b></div>
               <div class="stat-cell stat-pop-4"><span>ACCURACY</span><b>${opts.accuracy != null ? opts.accuracy : 0}%</b></div>
             </div>
+            ${this.renderPerfStrip(opts.metrics)}
             <div class="modal-actions">
               <button type="button" class="btn btn-primary btn-hero" id="btnLoseRestart">TRY AGAIN</button>
               <button type="button" class="btn btn-secondary" id="btnLoseBoxers">SWITCH BOXER</button>
@@ -8310,6 +8819,10 @@ body.reduced-motion *::after {
           this.audio.playUiClick();
           this.openSettings(returnTo);
         },
+        onOpenStats: (returnTo) => {
+          this.audio.playUiClick();
+          this.openStats(returnTo);
+        },
         onUpdateSetting: (key, value) => {
           this.audio.playUiClick();
           this.save.updateSetting(key, value);
@@ -8335,6 +8848,7 @@ body.reduced-motion *::after {
       this.rafId = null;
       this.mode = 'title';
       this.timeRemaining = 0;
+      this.boutElapsed = 0;
       this.tutorialStep = 0;
       this.tutorialDismissed = false;
       this.endDelayTimer = 0;
@@ -8396,6 +8910,27 @@ body.reduced-motion *::after {
           this.audio.playUiClick();
           if (target === 'pause') {
             this.screens.showPause({ level: this.currentLevel, muted: this.audio.muted });
+          } else {
+            this.openTitle();
+          }
+        }
+      });
+    }
+
+    openStats(returnTo) {
+      const target = returnTo || 'title';
+      this.input.setGameplayCapture(false);
+      this.screens.showStats({
+        career: this.save.getCareerSummary(),
+        levels: LEVELS,
+        boxers: G.BOXERS,
+        saveManager: this.save,
+        rankTitle: this.save.getRankTitle(),
+        totalStars: this.save.getTotalStars(),
+        onDone: () => {
+          this.audio.playUiClick();
+          if (target === 'levels') {
+            this.openLevelSelect();
           } else {
             this.openTitle();
           }
@@ -8565,6 +9100,7 @@ body.reduced-motion *::after {
       this.input.clear();
 
       this.timeRemaining = this.currentLevel.hasTimer ? this.currentLevel.timeLimit : 0;
+      this.boutElapsed = 0;
       this.tutorialStep = 0;
       this.tutorialDismissed = !this.currentLevel.tutorial;
       this.endDelayTimer = 0;
@@ -8770,6 +9306,7 @@ body.reduced-motion *::after {
       this.effects.setDangerLevel(this.player.hp / this.player.maxHp);
       this.input.updateCueHighlights(this.cues.activeCue, this.cues.counterWindow);
 
+      this.boutElapsed += dt;
       if (this.currentLevel.hasTimer) {
         this.timeRemaining = Math.max(0, this.timeRemaining - dt);
       }
@@ -8915,11 +9452,14 @@ body.reduced-motion *::after {
 
     presentOutcome(outcome) {
       const prevRecord = this.save.getLevelRecord(this.currentLevel.id);
-      const totalDefenses = this.combat.perfectCount + this.combat.goodCount + this.combat.missCount;
-      const accuracy = totalDefenses > 0
-        ? Math.round(((this.combat.perfectCount + this.combat.goodCount) / totalDefenses) * 100)
-        : 100;
+      const metrics = this.combat.getMatchMetrics(this.boutElapsed);
+      const accuracy = metrics.accuracy;
       const hpPct = Math.max(0, Math.round((this.player.hp / this.player.maxHp) * 100));
+
+      this.save.recordMatchStats(Object.assign({
+        won: outcome.won,
+        isKO: outcome.won && this.opponent.hp <= 0
+      }, metrics));
 
       if (outcome.won) {
         const stars = this.computeStars(this.combat.score, this.currentLevel);
@@ -8932,6 +9472,8 @@ body.reduced-motion *::after {
           nextLevel: nextLevel,
           playerBoxer: this.playerBoxer,
           difficulty: this.difficulty,
+          metrics: metrics,
+          career: this.save.getCareerSummary(),
           score: this.combat.score,
           stars: stars,
           isNewBest: isNewBest,
@@ -8951,6 +9493,8 @@ body.reduced-motion *::after {
           level: this.currentLevel,
           playerBoxer: this.playerBoxer,
           difficulty: this.difficulty,
+          metrics: metrics,
+          career: this.save.getCareerSummary(),
           playerKo: this.player.hp <= 0,
           score: this.combat.score,
           maxCombo: this.combat.maxCombo,
