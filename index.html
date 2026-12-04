@@ -639,7 +639,18 @@ body {
 }
 
 .modal-win {
-  border-color: rgba(255, 209, 71, 0.6);
+  position: relative;
+  overflow-x: hidden;
+  border-color: rgba(255, 209, 71, 0.65);
+  animation: winModalPop 0.42s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+.win-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 232, 140, 0.14) 50%, transparent 65%);
+  pointer-events: none;
+  animation: winSheenSweep 1.15s ease-out forwards;
 }
 
 .modal-champion {
@@ -648,7 +659,100 @@ body {
 }
 
 .modal-lose {
-  border-color: rgba(255, 79, 109, 0.55);
+  border-color: rgba(255, 79, 109, 0.6);
+  box-shadow: 0 0 36px rgba(255, 79, 109, 0.2), 0 24px 60px rgba(0, 0, 0, 0.72);
+  animation: loseModalDrop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.result-corner-group,
+.lose-header-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lose-header-row {
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.lose-header-text {
+  text-align: left;
+}
+
+.lose-header-text .modal-tag {
+  margin-bottom: 2px;
+}
+
+.lose-header-text .modal-title {
+  margin-bottom: 0;
+}
+
+.result-avatar-box {
+  width: 54px;
+  height: 58px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.12), rgba(7, 10, 20, 0.9));
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.result-avatar-win {
+  border-color: rgba(255, 209, 71, 0.72);
+  box-shadow: 0 0 18px rgba(255, 209, 71, 0.25);
+}
+
+.result-avatar-lose {
+  border-color: rgba(255, 79, 109, 0.6);
+  box-shadow: 0 0 16px rgba(255, 79, 109, 0.2);
+}
+
+.result-avatar-box canvas {
+  width: 54px;
+  height: 58px;
+  display: block;
+}
+
+.grade-stamp {
+  animation: gradeSlam 0.45s cubic-bezier(0.22, 1.35, 0.36, 1) 0.18s both;
+}
+
+.stat-pop-1 { animation: statSlideUp 0.3s ease-out 0.08s both; }
+.stat-pop-2 { animation: statSlideUp 0.3s ease-out 0.14s both; }
+.stat-pop-3 { animation: statSlideUp 0.3s ease-out 0.2s both; }
+.stat-pop-4 { animation: statSlideUp 0.3s ease-out 0.26s both; }
+
+@keyframes winModalPop {
+  0% { opacity: 0; transform: scale(0.86) translateY(16px); }
+  70% { opacity: 1; transform: scale(1.02) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes winSheenSweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(120%); }
+}
+
+@keyframes gradeSlam {
+  0% { opacity: 0; transform: scale(1.9) rotate(-14deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes loseModalDrop {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  25% { opacity: 1; transform: translateX(-6px) translateY(2px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+  100% { opacity: 1; transform: translateX(0) translateY(0) scale(1); }
+}
+
+@keyframes statSlideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .modal-tag {
@@ -4367,6 +4471,7 @@ body {
     COUNTER: 'counter',
     HIT: 'hit',
     KO: 'ko',
+    DEFEAT: 'defeat',
     VICTORY: 'victory'
   };
 
@@ -4473,6 +4578,7 @@ body {
       if (
         this.state !== FIGHTER_STATES.IDLE &&
         this.state !== FIGHTER_STATES.KO &&
+        this.state !== FIGHTER_STATES.DEFEAT &&
         this.state !== FIGHTER_STATES.VICTORY &&
         this.stateDuration > 0 &&
         this.stateTimer >= this.stateDuration
@@ -4512,6 +4618,14 @@ body {
         const bounce = fall >= 1 ? Math.abs(Math.sin((this.stateTimer - 0.52) * 14)) * Math.max(0, 1 - (this.stateTimer - 0.52) * 3) * -10 : 0;
         offsetX -= 74 * fall * this.facing;
         offsetY += 74 * fall + bounce;
+      } else if (this.state === FIGHTER_STATES.DEFEAT) {
+        const breathe = Math.sin(this.stateTimer * 2.4) * 2.5;
+        offsetX -= 10 * this.facing;
+        offsetY += 10 + breathe;
+      } else if (this.state === FIGHTER_STATES.VICTORY) {
+        const hop = Math.abs(Math.sin(this.stateTimer * 5.2)) * 12;
+        offsetX += Math.sin(this.stateTimer * 2.6) * 6 * this.facing;
+        offsetY -= hop;
       }
 
       this.x = this.baseX + this.stageShiftX + offsetX;
@@ -4717,12 +4831,21 @@ body {
         pose.headTilt = -0.4;
         pose.frontArm = { x: 8, y: -90, angle: 0.8, scale: 0.95 };
         pose.backArm = { x: -12, y: -95, angle: 0.9, scale: 0.95 };
+      } else if (this.state === FIGHTER_STATES.DEFEAT) {
+        const sag = Math.sin(this.stateTimer * 2.4) * 3;
+        pose.torsoLean = 0.25;
+        pose.headTilt = 0.34;
+        pose.frontArm = { x: 18, y: -88 + sag, angle: 0.72, scale: 0.96 };
+        pose.backArm = { x: 2, y: -92 + sag, angle: 0.82, scale: 0.92 };
       } else if (this.state === FIGHTER_STATES.VICTORY) {
-        const pump = Math.sin(this.idlePhase * 1.3) * 8;
-        pose.torsoLean = -0.05;
-        pose.frontArm = { x: 28, y: -195 + pump, angle: -1.35, scale: 1.12 };
-        pose.backArm = { x: -18, y: -188 - pump, angle: -1.65, scale: 1.05 };
-        pose.gloveGlow = 0.45;
+        const cycle = this.stateTimer * 5.2;
+        const pumpA = Math.sin(cycle) * 12;
+        const pumpB = Math.cos(cycle) * 10;
+        pose.torsoLean = -0.07 + Math.sin(cycle * 0.5) * 0.04;
+        pose.headTilt = -0.14;
+        pose.frontArm = { x: 28, y: -198 + pumpA, angle: -1.32, scale: 1.15 };
+        pose.backArm = { x: -16, y: -192 - pumpB, angle: -1.68, scale: 1.08 };
+        pose.gloveGlow = 0.5 + 0.25 * Math.abs(Math.sin(cycle));
         pose.gloveGlowColor = '#ffd147';
       }
 
@@ -4738,6 +4861,17 @@ body {
       ctx.beginPath();
       ctx.ellipse(0, 14, 52 * this.scale, 13 * this.scale, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      if (this.state === FIGHTER_STATES.VICTORY) {
+        const auraPulse = 0.16 + Math.abs(Math.sin(this.stateTimer * 4.5)) * 0.14;
+        ctx.save();
+        ctx.globalAlpha = auraPulse;
+        ctx.fillStyle = '#ffd147';
+        ctx.beginPath();
+        ctx.ellipse(0, 14, 72 * this.scale, 18 * this.scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       ctx.scale(this.facing * this.scale, this.scale);
       if (this.state === FIGHTER_STATES.KO) {
@@ -4808,6 +4942,22 @@ body {
           }
           ctx.restore();
         }
+      }
+
+      if (this.state === FIGHTER_STATES.KO) {
+        ctx.save();
+        const t = this.stateTimer * 3.8;
+        ctx.translate(4, -206);
+        for (let i = 0; i < 3; i += 1) {
+          const ang = t + (Math.PI * 2 * i) / 3;
+          const sx = Math.cos(ang) * 18;
+          const sy = Math.sin(ang) * 7;
+          ctx.fillStyle = i === 0 ? '#ffd147' : '#ffffff';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
 
       ctx.restore();
@@ -4987,21 +5137,33 @@ body {
 
       if (this.palette.accessory !== 'visor') {
         const aggressive = this.state === FIGHTER_STATES.WINDUP || this.state === FIGHTER_STATES.PUNCH || this.state === FIGHTER_STATES.COUNTER;
+        const hurt = this.state === FIGHTER_STATES.HIT || this.state === FIGHTER_STATES.KO || this.state === FIGHTER_STATES.DEFEAT;
         ctx.save();
         ctx.translate(7.5, -5);
-        ctx.rotate(aggressive ? 0.22 : this.state === FIGHTER_STATES.HIT ? -0.25 : 0.05);
+        ctx.rotate(aggressive ? 0.22 : hurt ? -0.26 : 0.05);
         ctx.fillStyle = '#111624';
         ctx.fillRect(-4.5, -2.5, 9.5, 3.6);
         ctx.restore();
 
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(8, -1, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#111624';
-        ctx.beginPath();
-        ctx.arc(9.2, -1, 1.7, 0, Math.PI * 2);
-        ctx.fill();
+        if (this.state === FIGHTER_STATES.KO) {
+          ctx.strokeStyle = '#111624';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(5.5, -3.5);
+          ctx.lineTo(10.5, 1.5);
+          ctx.moveTo(10.5, -3.5);
+          ctx.lineTo(5.5, 1.5);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(8, -1, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#111624';
+          ctx.beginPath();
+          ctx.arc(9.2, -1, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       ctx.strokeStyle = '#1d1215';
@@ -5009,6 +5171,10 @@ body {
       ctx.beginPath();
       if (this.state === FIGHTER_STATES.HIT || this.state === FIGHTER_STATES.KO) {
         ctx.arc(7, 10, 4, 0, Math.PI * 2);
+      } else if (this.state === FIGHTER_STATES.VICTORY) {
+        ctx.arc(7, 7, 5.5, 0.1, Math.PI * 0.85);
+      } else if (this.state === FIGHTER_STATES.DEFEAT) {
+        ctx.arc(7, 13, 4.5, Math.PI * 1.15, Math.PI * 1.85);
       } else {
         ctx.moveTo(2, 9);
         ctx.lineTo(13, 8);
@@ -6978,6 +7144,7 @@ body {
 
     showWin(opts) {
       if (!this.root) return;
+      this.stopPreviewLoop();
       this.root.classList.add('is-blocking');
       this.flashScreen('#ffd147', 0.32);
 
@@ -6987,6 +7154,7 @@ body {
       const nextStarText = nextStarIndex >= 0
         ? `★ ${opts.stars + 1}-Star Goal: <b>${thresholds[nextStarIndex].toLocaleString()} pts</b>`
         : '★★★ <b>PERFECT MASTERY!</b>';
+      const boxer = opts.playerBoxer || (G.resolveBoxerConfig ? G.resolveBoxerConfig('kai', 'signature') : { name: 'KAI "PULSE" RENO' });
 
       const nextBg = opts.nextLevel && opts.nextLevel.bgImage
         ? `style="background-image: linear-gradient(90deg, rgba(10, 15, 30, 0.92), rgba(10, 15, 30, 0.72)), url('${opts.nextLevel.bgImage}');"`
@@ -7012,8 +7180,14 @@ body {
       this.root.innerHTML = `
         <div class="modal-backdrop">
           <div class="modal-card modal-win win-card ${opts.isFinalLevel ? 'modal-champion' : ''}">
+            <div class="win-sheen"></div>
             <div class="win-header-row">
-              <div class="modal-tag">${opts.isFinalLevel ? 'CHAMPIONSHIP BELT EARNED' : 'LEVEL ' + opts.level.id + ' COMPLETE'}</div>
+              <div class="result-corner-group">
+                <div class="result-avatar-box result-avatar-win">
+                  <canvas id="winBoxerCanvas" width="60" height="66"></canvas>
+                </div>
+                <div class="modal-tag">${opts.isFinalLevel ? 'CHAMPIONSHIP BELT EARNED' : 'LEVEL ' + opts.level.id + ' COMPLETE'}</div>
+              </div>
               <div class="grade-stamp grade-${grade.toLowerCase()}" title="Performance Grade">
                 <span>GRADE</span><b>${grade}</b>
               </div>
@@ -7026,13 +7200,13 @@ body {
             <div class="next-star-hint">${nextStarText}</div>
 
             <div class="stats-grid stats-grid-4">
-              <div class="stat-cell">
+              <div class="stat-cell stat-pop-1">
                 <span>SCORE ${opts.isNewBest ? '<em class="new-best-pill">NEW BEST</em>' : ''}</span>
-                <b>${opts.score.toLocaleString()}</b>
+                <b id="winScoreValue">0</b>
               </div>
-              <div class="stat-cell"><span>MAX COMBO</span><b>${opts.maxCombo}x</b></div>
-              <div class="stat-cell"><span>ACCURACY</span><b>${opts.accuracy != null ? opts.accuracy : 100}%</b></div>
-              <div class="stat-cell"><span>HP LEFT</span><b>${opts.hpPct != null ? opts.hpPct : 100}%</b></div>
+              <div class="stat-cell stat-pop-2"><span>MAX COMBO</span><b>${opts.maxCombo}x</b></div>
+              <div class="stat-cell stat-pop-3"><span>ACCURACY</span><b>${opts.accuracy != null ? opts.accuracy : 100}%</b></div>
+              <div class="stat-cell stat-pop-4"><span>HP LEFT</span><b>${opts.hpPct != null ? opts.hpPct : 100}%</b></div>
             </div>
 
             ${nextTeaserHtml}
@@ -7046,6 +7220,14 @@ body {
           </div>
         </div>
       `;
+
+      this.startResultPortraitLoop(
+        document.getElementById('winBoxerCanvas'),
+        boxer,
+        G.FIGHTER_STATES ? G.FIGHTER_STATES.VICTORY : 'victory',
+        opts.score || 0,
+        document.getElementById('winScoreValue')
+      );
 
       const nextBtn = document.getElementById('btnNextLevel');
       if (nextBtn && this.callbacks.onNextLevel) {
@@ -7062,24 +7244,67 @@ body {
       });
     }
 
+    startResultPortraitLoop(canvas, boxerCfg, fighterState, targetScore, scoreEl) {
+      if (!canvas || !G.Boxer) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const isWin = !G.FIGHTER_STATES || fighterState === G.FIGHTER_STATES.VICTORY;
+      const fighter = new G.Boxer(Object.assign({
+        isPlayer: true,
+        x: 24,
+        y: isWin ? 74 : 70,
+        scale: isWin ? 0.36 : 0.39
+      }, boxerCfg));
+      fighter.setState(fighterState, 30);
+
+      let lastTs = performance.now();
+      let elapsed = 0;
+      const tick = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        elapsed += dt;
+        fighter.update(dt);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        fighter.render(ctx);
+
+        if (scoreEl && targetScore != null) {
+          const p = Math.min(1, elapsed / 0.55);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const cur = Math.round(targetScore * eased);
+          scoreEl.textContent = cur.toLocaleString();
+        }
+        this._previewRafId = requestAnimationFrame(tick);
+      };
+      this._previewRafId = requestAnimationFrame(tick);
+    }
+
     showLose(opts) {
       if (!this.root) return;
+      this.stopPreviewLoop();
       this.root.classList.add('is-blocking');
       this.flashScreen('#ff4f6d', 0.28);
+      const boxer = opts.playerBoxer || (G.resolveBoxerConfig ? G.resolveBoxerConfig('kai', 'signature') : { name: 'KAI "PULSE" RENO' });
       const closeCall = opts.oppHpPct != null && opts.oppHpPct <= 35
         ? `So close! ${opts.level.opponent.name} only had ${opts.oppHpPct}% HP left.`
         : (opts.reason || 'Watch the shrinking ring and click BLOCK!');
       this.root.innerHTML = `
         <div class="modal-backdrop">
           <div class="modal-card modal-lose">
-            <div class="modal-tag tag-lose">BOUT STOPPED</div>
-            <h2 class="modal-title">ROUND LOST</h2>
+            <div class="lose-header-row">
+              <div class="result-avatar-box result-avatar-lose">
+                <canvas id="loseBoxerCanvas" width="60" height="66"></canvas>
+              </div>
+              <div class="lose-header-text">
+                <div class="modal-tag tag-lose">${opts.playerKo ? 'KNOCKED DOWN' : 'BOUT STOPPED'}</div>
+                <h2 class="modal-title">ROUND LOST</h2>
+              </div>
+            </div>
             <p class="modal-subtitle">${closeCall}</p>
             <div class="stats-grid">
-              <div class="stat-cell"><span>LEVEL</span><b>${opts.level.id}: ${opts.level.name}</b></div>
-              <div class="stat-cell"><span>SCORE</span><b>${opts.score.toLocaleString()}</b></div>
-              <div class="stat-cell"><span>MAX COMBO</span><b>${opts.maxCombo || 0}x</b></div>
-              <div class="stat-cell"><span>ACCURACY</span><b>${opts.accuracy != null ? opts.accuracy : 0}%</b></div>
+              <div class="stat-cell stat-pop-1"><span>LEVEL</span><b>${opts.level.id}: ${opts.level.name}</b></div>
+              <div class="stat-cell stat-pop-2"><span>SCORE</span><b>${opts.score.toLocaleString()}</b></div>
+              <div class="stat-cell stat-pop-3"><span>MAX COMBO</span><b>${opts.maxCombo || 0}x</b></div>
+              <div class="stat-cell stat-pop-4"><span>ACCURACY</span><b>${opts.accuracy != null ? opts.accuracy : 0}%</b></div>
             </div>
             <div class="modal-actions">
               <button type="button" class="btn btn-primary btn-hero" id="btnLoseRestart">TRY AGAIN</button>
@@ -7089,6 +7314,14 @@ body {
           </div>
         </div>
       `;
+
+      this.startResultPortraitLoop(
+        document.getElementById('loseBoxerCanvas'),
+        boxer,
+        G.FIGHTER_STATES ? G.FIGHTER_STATES.DEFEAT : 'defeat',
+        null,
+        null
+      );
 
       document.getElementById('btnLoseRestart').addEventListener('click', () => {
         if (this.callbacks.onRestart) this.callbacks.onRestart();
@@ -7714,11 +7947,12 @@ body {
       if (outcome.won) {
         this.player.setState(FIGHTER_STATES.VICTORY, 5);
         if (this.opponent.hp > 0) {
-          this.opponent.setState(FIGHTER_STATES.HIT, 0.5);
+          this.opponent.setState(FIGHTER_STATES.DEFEAT, 5);
           this.effects.triggerFlash('#ffd147', 0.36, 'full', 1.9);
           this.hud.showPhaseBanner('TIME!', 'DECISION VICTORY!');
         } else {
           this.effects.triggerFlash('#ffffff', 0.56, 'full', 1.65);
+          this.effects.spawnImpactBurst(this.opponent.x + 40, this.opponent.y + 8, '#cbd5e1', 12, 170);
           this.hud.showPhaseBanner('KNOCKOUT!', this.opponent.name + ' IS DOWN!');
         }
         this.effects.spawnCrowdCheerPop(CANVAS_WIDTH, this.playerBoxer && this.playerBoxer.accent);
@@ -7730,6 +7964,11 @@ body {
         }
       } else {
         this.opponent.setState(FIGHTER_STATES.VICTORY, 5);
+        if (this.player.hp > 0) {
+          this.player.setState(FIGHTER_STATES.DEFEAT, 5);
+        } else {
+          this.effects.spawnImpactBurst(this.player.x - 40, this.player.y + 8, '#cbd5e1', 12, 160);
+        }
         this.effects.triggerFlash('#ff4f6d', 0.44, 'full', 1.5);
         this.hud.showPhaseBanner(this.player.hp <= 0 ? 'KNOCKED DOWN' : 'TIME UP!', 'GET READY TO RETRY');
         this.audio.playBell();
@@ -7762,6 +8001,7 @@ body {
         this.screens.showWin({
           level: this.currentLevel,
           nextLevel: nextLevel,
+          playerBoxer: this.playerBoxer,
           score: this.combat.score,
           stars: stars,
           isNewBest: isNewBest,
@@ -7779,6 +8019,8 @@ body {
         const oppHpPct = Math.max(0, Math.round((this.opponent.hp / this.opponent.maxHp) * 100));
         this.screens.showLose({
           level: this.currentLevel,
+          playerBoxer: this.playerBoxer,
+          playerKo: this.player.hp <= 0,
           score: this.combat.score,
           maxCombo: this.combat.maxCombo,
           accuracy: accuracy,
