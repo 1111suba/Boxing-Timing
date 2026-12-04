@@ -1176,7 +1176,7 @@ body {
 }
 
 .title-card {
-  width: min(100%, 580px);
+  width: min(100%, 640px);
   margin: auto 0;
   background: linear-gradient(180deg, rgba(14, 20, 38, 0.86) 0%, rgba(9, 13, 25, 0.92) 100%);
   backdrop-filter: blur(10px);
@@ -1221,6 +1221,73 @@ body {
   margin-bottom: 14px;
 }
 
+.matchup-row {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.fighter-preview {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--boxer-accent, #2ae8ff) 55%, rgba(255, 255, 255, 0.2));
+  background: linear-gradient(135deg, rgba(14, 22, 42, 0.94) 0%, rgba(10, 15, 30, 0.96) 100%);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fighter-preview:hover {
+  transform: translateY(-2px);
+  border-color: var(--boxer-accent, var(--accent-cyan));
+  box-shadow: 0 10px 24px rgba(42, 232, 255, 0.2);
+}
+
+.fighter-preview-avatar {
+  width: 54px;
+  height: 56px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.12), rgba(7, 10, 20, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.fighter-preview-avatar canvas {
+  width: 54px;
+  height: 56px;
+  display: block;
+}
+
+.fighter-preview-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fighter-switch-pill {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--boxer-accent, var(--accent-cyan));
+  white-space: nowrap;
+}
+
 .bout-preview {
   appearance: none;
   width: 100%;
@@ -1229,7 +1296,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 11px 16px;
-  margin-bottom: 12px;
+  margin-bottom: 0;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 255, 255, 0.18);
   background-color: rgba(14, 20, 36, 0.9);
@@ -1402,7 +1469,200 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 12px;
+}
+
+.panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Boxer Selection Modal */
+.boxers-panel {
+  width: min(100%, 800px);
+  max-height: 100%;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #151c33 0%, #0b0f1e 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  padding: 14px 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+.boxers-panel .panel-header {
+  margin-bottom: 10px;
+}
+
+.boxers-panel .modal-tag {
+  margin-bottom: 4px;
+}
+
+.boxers-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.boxer-card {
+  appearance: none;
+  text-align: left;
+  background: linear-gradient(180deg, rgba(20, 28, 52, 0.94) 0%, rgba(10, 14, 28, 0.98) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 9px 10px 10px;
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.boxer-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--boxer-accent, var(--accent-cyan));
+}
+
+.boxer-card.is-selected {
+  border-color: var(--boxer-accent, var(--accent-gold));
+  background: linear-gradient(180deg, rgba(26, 40, 74, 0.96) 0%, rgba(12, 18, 36, 0.98) 100%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--boxer-accent, #2ae8ff) 45%, transparent),
+    0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.boxer-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.boxer-role {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--boxer-accent, var(--accent-cyan));
+}
+
+.boxer-active-pill {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-muted);
+}
+
+.boxer-card.is-selected .boxer-active-pill {
+  background: var(--boxer-accent, var(--accent-cyan));
+  color: #09101f;
+}
+
+.boxer-stage {
+  height: 112px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 62%, rgba(255, 255, 255, 0.11) 0%, rgba(7, 10, 20, 0.9) 78%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.boxer-card.is-selected .boxer-stage {
+  border-color: color-mix(in srgb, var(--boxer-accent, #2ae8ff) 45%, transparent);
+}
+
+.boxer-preview-canvas {
+  width: 136px;
+  height: 112px;
+  display: block;
+}
+
+.boxer-name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--text-main);
+}
+
+.boxer-perk {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--boxer-accent, var(--accent-gold));
+  line-height: 1.25;
+}
+
+.boxer-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.stat-bar-row {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.stat-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.stat-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--boxer-accent, var(--accent-cyan));
+}
+
+.boxer-select-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.boxer-footer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.boxer-footer-info strong {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.boxer-footer-info span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.boxer-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .panel-title {
@@ -1560,7 +1820,32 @@ body {
 
   .bout-preview {
     padding: 8px 10px;
+    margin-bottom: 0;
+  }
+
+  .matchup-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
     margin-bottom: 8px;
+  }
+
+  .fighter-preview {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .fighter-preview-avatar {
+    width: 38px;
+    height: 40px;
+  }
+
+  .fighter-preview-avatar canvas {
+    width: 38px;
+    height: 40px;
+  }
+
+  .boxers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .bout-name {
@@ -1747,6 +2032,127 @@ body {
 })(window.G0209 = window.G0209 || {});
 
 
+/* === js/boxers.js === */
+/**
+ * Playable boxer roster for G0209: Boxing Timing.
+ * Each boxer has distinct visual gear and balanced Easy-friendly traits.
+ */
+(function (G) {
+  'use strict';
+
+  G.BOXERS = [
+    {
+      id: 'kai',
+      name: 'KAI "PULSE" RENO',
+      shortName: 'KAI RENO',
+      title: 'All-Rounder',
+      perk: '100 HP • Balanced',
+      tagline: 'Crisp timing, steady stamina, and balanced power for any arena.',
+      accent: '#2ae8ff',
+      hp: 100,
+      powerMult: 1.0,
+      timingBonus: 1.0,
+      scoreMult: 1.0,
+      staminaMult: 1.0,
+      scale: 1.0,
+      stats: { power: 76, defense: 78, speed: 82 },
+      skin: '#d7936e',
+      skinShade: '#b46f4e',
+      hair: '#1a2138',
+      trunks: '#1a68ff',
+      trunksTrim: '#ffd147',
+      glove: '#2ae8ff',
+      gloveCuff: '#0d2247',
+      boots: '#16254a',
+      headgear: null,
+      accessory: 'headband'
+    },
+    {
+      id: 'rosa',
+      name: 'ROSA "BLITZ" VEGA',
+      shortName: 'ROSA VEGA',
+      title: 'Speed Striker',
+      perk: '+15% Points • Fast Hands',
+      tagline: 'Agile counter-puncher with +10% timing help and +15% score bonus.',
+      accent: '#ff5fa2',
+      hp: 95,
+      powerMult: 1.08,
+      timingBonus: 1.1,
+      scoreMult: 1.15,
+      staminaMult: 1.05,
+      scale: 0.98,
+      stats: { power: 82, defense: 70, speed: 96 },
+      skin: '#de9a74',
+      skinShade: '#b57452',
+      hair: '#1d142b',
+      trunks: '#c81d5e',
+      trunksTrim: '#2ae8ff',
+      glove: '#ff5fa2',
+      gloveCuff: '#3d0d27',
+      boots: '#240f26',
+      headgear: null,
+      accessory: 'ponytail'
+    },
+    {
+      id: 'bruno',
+      name: 'BRUNO "ANVIL" TROY',
+      shortName: 'BRUNO TROY',
+      title: 'Heavy Slugger',
+      perk: '125 HP • +25% Power',
+      tagline: 'Heavyweight tank built for knockout counters and big health reserves.',
+      accent: '#ff9d2e',
+      hp: 125,
+      powerMult: 1.25,
+      timingBonus: 0.95,
+      scoreMult: 1.0,
+      staminaMult: 0.95,
+      scale: 1.06,
+      stats: { power: 98, defense: 90, speed: 64 },
+      skin: '#b87450',
+      skinShade: '#8f5234',
+      hair: '#131620',
+      trunks: '#2a344d',
+      trunksTrim: '#ffd147',
+      glove: '#ff9d2e',
+      gloveCuff: '#361907',
+      boots: '#1b202e',
+      headgear: null,
+      accessory: 'mohawk'
+    },
+    {
+      id: 'zen',
+      name: 'ZEN "GUARD" SATO',
+      shortName: 'ZEN SATO',
+      title: 'Iron Tactician',
+      perk: '+18% Block Window • +25% Focus',
+      tagline: 'Calm defensive master with the widest timing guard and fast focus regen.',
+      accent: '#38f29b',
+      hp: 110,
+      powerMult: 0.95,
+      timingBonus: 1.18,
+      scoreMult: 1.05,
+      staminaMult: 1.25,
+      scale: 1.0,
+      stats: { power: 68, defense: 96, speed: 84 },
+      skin: '#e2ab88',
+      skinShade: '#ba8361',
+      hair: '#151c29',
+      trunks: '#0f664b',
+      trunksTrim: '#ffd147',
+      glove: '#38f29b',
+      gloveCuff: '#092e22',
+      boots: '#0e2922',
+      headgear: null,
+      accessory: 'bandana'
+    }
+  ];
+
+  G.getBoxerById = function getBoxerById(id) {
+    return G.BOXERS.find(function (b) { return b.id === id; }) || G.BOXERS[0];
+  };
+})(window.G0209 = window.G0209 || {});
+
+
 /* === js/storage.js === */
 /**
  * Safe localStorage persistence for progress, scores, stars, and mute state.
@@ -1767,6 +2173,7 @@ body {
   function createDefaultSave() {
     return {
       unlockedLevel: 1,
+      selectedBoxerId: 'kai',
       muted: false,
       tutorialDismissed: false,
       settings: createDefaultSettings(),
@@ -1795,6 +2202,7 @@ body {
 
         const merged = {
           unlockedLevel: Math.max(1, Math.min(5, Number(parsed.unlockedLevel) || 1)),
+          selectedBoxerId: typeof parsed.selectedBoxerId === 'string' && parsed.selectedBoxerId ? parsed.selectedBoxerId : 'kai',
           muted: Boolean(parsed.muted),
           tutorialDismissed: Boolean(parsed.tutorialDismissed),
           settings: Object.assign(createDefaultSettings(), parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}),
@@ -1907,11 +2315,22 @@ body {
       return settings;
     }
 
+    getSelectedBoxerId() {
+      return this.data.selectedBoxerId || 'kai';
+    }
+
+    setSelectedBoxerId(boxerId) {
+      this.data.selectedBoxerId = boxerId || 'kai';
+      this.save();
+    }
+
     resetProgress() {
       const preservedMuted = this.data.muted;
+      const preservedBoxerId = this.getSelectedBoxerId();
       const preservedSettings = Object.assign(createDefaultSettings(), this.getSettings());
       this.data = createDefaultSave();
       this.data.muted = preservedMuted;
+      this.data.selectedBoxerId = preservedBoxerId;
       this.data.settings = preservedSettings;
       this.save();
     }
@@ -4010,6 +4429,19 @@ body {
         ctx.beginPath();
         ctx.roundRect(-10, -34, 18, 20, 6);
         ctx.fill();
+      } else if (this.palette.accessory === 'ponytail') {
+        ctx.beginPath();
+        ctx.arc(-2, -16, 20, Math.PI, Math.PI * 2);
+        ctx.lineTo(18, -8);
+        ctx.lineTo(-20, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-18, -14);
+        ctx.quadraticCurveTo(-31, -8, -28, 12);
+        ctx.quadraticCurveTo(-20, 6, -15, -4);
+        ctx.closePath();
+        ctx.fill();
       } else if (this.palette.accessory === 'pompadour') {
         ctx.beginPath();
         ctx.moveTo(-18, -14);
@@ -4035,10 +4467,27 @@ body {
         ctx.strokeStyle = 'rgba(8, 12, 22, 0.6)';
         ctx.lineWidth = 1.8;
         ctx.stroke();
-      } else if (this.palette.accessory === 'headband') {
+      } else if (this.palette.accessory === 'headband' || this.palette.accessory === 'ponytail') {
         ctx.fillStyle = this.palette.trunksTrim;
         ctx.beginPath();
         ctx.roundRect(-21, -17, 42, 7, 3);
+        ctx.fill();
+      } else if (this.palette.accessory === 'bandana') {
+        ctx.fillStyle = this.palette.trunksTrim;
+        ctx.beginPath();
+        ctx.roundRect(-21, -17, 42, 7, 3);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-20, -14);
+        ctx.lineTo(-33, -18);
+        ctx.lineTo(-29, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-20, -12);
+        ctx.lineTo(-31, -4);
+        ctx.lineTo(-24, -4);
+        ctx.closePath();
         ctx.fill();
       } else if (this.palette.accessory === 'visor') {
         ctx.fillStyle = 'rgba(232, 121, 249, 0.85)';
@@ -4524,9 +4973,12 @@ body {
       this.hitStopTimer = 0;
       this.useStamina = false;
       this.requireExactLane = false;
+      this.powerMult = 1.0;
+      this.scoreMult = 1.0;
+      this.staminaMult = 1.0;
     }
 
-    reset(levelConfig) {
+    reset(levelConfig, playerBoxer) {
       this.cues.clear();
       this.score = 0;
       this.combo = 0;
@@ -4539,6 +4991,9 @@ body {
       this.hitStopTimer = 0;
       this.useStamina = Boolean(levelConfig && levelConfig.useStamina);
       this.requireExactLane = Boolean(levelConfig && levelConfig.requireExactLane);
+      this.powerMult = (playerBoxer && playerBoxer.powerMult) || 1.0;
+      this.scoreMult = (playerBoxer && playerBoxer.scoreMult) || 1.0;
+      this.staminaMult = (playerBoxer && playerBoxer.staminaMult) || 1.0;
     }
 
     getComboMultiplier() {
@@ -4571,10 +5026,10 @@ body {
         else if (result.grade.id === 'GOOD') this.goodCount += 1;
 
         if (this.useStamina) {
-          this.adjustStamina(player, result.grade.staminaGain);
+          this.adjustStamina(player, result.grade.staminaGain * this.staminaMult);
         }
 
-        const points = Math.round(result.grade.score * this.getComboMultiplier());
+        const points = Math.round(result.grade.score * this.getComboMultiplier() * this.scoreMult);
         this.score += points;
         this.setGradeFeedback(result.grade, player.x + 40, player.y - 190, '+' + points);
 
@@ -4615,12 +5070,12 @@ body {
 
       const lowFocusScale = this.useStamina && player.stamina < 15 ? 0.82 : 1.0;
       if (this.useStamina) {
-        this.adjustStamina(player, 12);
+        this.adjustStamina(player, 12 * this.staminaMult);
       }
 
       player.setState(FIGHTER_STATES.COUNTER, FIGHTER_DEFAULTS.counterAnimDuration);
       const grade = cw.gradeObj || GRADES.GOOD;
-      const damage = Math.round(FIGHTER_DEFAULTS.baseCounterDamage * grade.counterMultiplier * lowFocusScale);
+      const damage = Math.round(FIGHTER_DEFAULTS.baseCounterDamage * grade.counterMultiplier * this.powerMult * lowFocusScale);
       opponent.hp = Math.max(0, opponent.hp - damage);
       opponent.flashTimer = 0.14;
       opponent.setState(
@@ -4628,7 +5083,7 @@ body {
         opponent.hp <= 0 ? 1.5 : FIGHTER_DEFAULTS.hitStunDuration
       );
 
-      const bonus = Math.round(220 * grade.counterMultiplier * this.getComboMultiplier());
+      const bonus = Math.round(220 * grade.counterMultiplier * this.getComboMultiplier() * this.scoreMult);
       this.score += bonus;
       this.combo += 1;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
@@ -4655,7 +5110,7 @@ body {
           cue.resolvedGrade = GRADES.DODGE;
           this.combo += 1;
           this.maxCombo = Math.max(this.maxCombo, this.combo);
-          const pts = Math.round(GRADES.DODGE.score * this.getComboMultiplier());
+          const pts = Math.round(GRADES.DODGE.score * this.getComboMultiplier() * this.scoreMult);
           this.score += pts;
           this.setGradeFeedback(GRADES.DODGE, player.x, player.y - 185, '+' + pts);
           this.cues.openCounterWindow(opponent.x - 10, opponent.y - 140, 0.72, GRADES.GOOD);
@@ -4690,7 +5145,7 @@ body {
         this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
       }
       if (this.useStamina && player && player.state === FIGHTER_STATES.IDLE) {
-        this.adjustStamina(player, FIGHTER_DEFAULTS.staminaRegenPerSec * dt);
+        this.adjustStamina(player, FIGHTER_DEFAULTS.staminaRegenPerSec * this.staminaMult * dt);
       }
     }
 
@@ -4702,7 +5157,7 @@ body {
           cue.resolved = true;
           this.combo += 1;
           this.maxCombo = Math.max(this.maxCombo, this.combo);
-          const pts = Math.round(GRADES.FEINT_BAITED.score * this.getComboMultiplier());
+          const pts = Math.round(GRADES.FEINT_BAITED.score * this.getComboMultiplier() * this.scoreMult);
           this.score += pts;
           this.setGradeFeedback(GRADES.FEINT_BAITED, player.x, player.y - 190, '+' + pts);
           this.cues.openCounterWindow(opponent.x - 10, opponent.y - 140, 0.72, GRADES.GOOD);
@@ -5254,9 +5709,20 @@ body {
     constructor(callbacks) {
       this.root = document.getElementById('screenLayer');
       this.callbacks = callbacks || {};
+      this._previewRafId = null;
+      this._previewInstances = [];
+    }
+
+    stopPreviewLoop() {
+      if (this._previewRafId) {
+        cancelAnimationFrame(this._previewRafId);
+        this._previewRafId = null;
+      }
+      this._previewInstances = [];
     }
 
     hideAll() {
+      this.stopPreviewLoop();
       if (!this.root) return;
       this.root.innerHTML = '';
       this.root.classList.remove('is-blocking');
@@ -5264,10 +5730,12 @@ body {
 
     showTitle(opts) {
       if (!this.root) return;
+      this.stopPreviewLoop();
       this.root.classList.add('is-blocking');
 
       const lvl = opts.level || { id: opts.unlockedLevel || 1, name: 'Gym Warm-Up', subtitle: 'Easy Timing Clinic', opponent: { name: 'COACH VANCE', title: 'Gym Mentor' } };
       const rec = opts.levelRecord || { bestScore: 0, stars: 0, cleared: false };
+      const boxer = opts.playerBoxer || { id: 'kai', name: 'KAI "PULSE" RENO', shortName: 'KAI RENO', title: 'All-Rounder', perk: '100 HP • Balanced', accent: '#2ae8ff' };
       const allCleared = (opts.clearedCount || 0) >= 5;
       const ctaLabel = allCleared
         ? 'REPLAY CHAMPIONSHIP'
@@ -5298,17 +5766,31 @@ body {
             <h1 class="game-logo">BOXING <span>TIMING</span></h1>
             <p class="game-tagline">Wait for the ring to close, tap BLOCK, then hit COUNTER!</p>
 
-            <button type="button" class="bout-preview" id="btnBoutPreview" ${cardBg}>
-              <div class="bout-preview-left">
-                <span class="bout-tag">${allCleared ? 'TITLE DEFENSE' : 'UP NEXT • LVL ' + lvl.id}</span>
-                <strong class="bout-name">${lvl.name}</strong>
-                <span class="bout-vs">vs ${lvl.opponent.name}</span>
-              </div>
-              <div class="bout-preview-right">
-                <span class="bout-stars">${'★'.repeat(rec.stars)}${'☆'.repeat(3 - rec.stars)}</span>
-                <span class="bout-best">${rec.bestScore > 0 ? 'BEST ' + rec.bestScore.toLocaleString() : 'READY TO FIGHT'}</span>
-              </div>
-            </button>
+            <div class="matchup-row">
+              <button type="button" class="fighter-preview" id="btnTitleBoxer" style="--boxer-accent: ${boxer.accent};">
+                <div class="fighter-preview-avatar">
+                  <canvas id="titleBoxerCanvas" width="54" height="56"></canvas>
+                </div>
+                <div class="fighter-preview-info">
+                  <span class="bout-tag">YOUR CORNER</span>
+                  <strong class="bout-name">${boxer.shortName || boxer.name}</strong>
+                  <span class="bout-vs">${boxer.perk}</span>
+                </div>
+                <span class="fighter-switch-pill">SWITCH ›</span>
+              </button>
+
+              <button type="button" class="bout-preview" id="btnBoutPreview" ${cardBg}>
+                <div class="bout-preview-left">
+                  <span class="bout-tag">${allCleared ? 'TITLE DEFENSE' : 'UP NEXT • LVL ' + lvl.id}</span>
+                  <strong class="bout-name">${lvl.name}</strong>
+                  <span class="bout-vs">vs ${lvl.opponent.name}</span>
+                </div>
+                <div class="bout-preview-right">
+                  <span class="bout-stars">${'★'.repeat(rec.stars)}${'☆'.repeat(3 - rec.stars)}</span>
+                  <span class="bout-best">${rec.bestScore > 0 ? 'BEST ' + rec.bestScore.toLocaleString() : 'READY TO FIGHT'}</span>
+                </div>
+              </button>
+            </div>
 
             <div class="loop-steps">
               <div class="loop-step">
@@ -5329,6 +5811,7 @@ body {
 
             <div class="title-actions">
               <button type="button" class="btn btn-primary btn-hero" id="btnPlayNow">${ctaLabel}</button>
+              <button type="button" class="btn btn-secondary" id="btnBoxerSelect">BOXERS</button>
               <button type="button" class="btn btn-secondary" id="btnLevelSelect">LEVELS (${opts.clearedCount || 0}/5)</button>
               <button type="button" class="btn btn-ghost" id="btnHowToPlay">HOW TO PLAY</button>
             </div>
@@ -5336,11 +5819,19 @@ body {
         </div>
       `;
 
+      this.drawSingleBoxerPortrait(document.getElementById('titleBoxerCanvas'), boxer);
+
       document.getElementById('btnPlayNow').addEventListener('click', () => {
         if (this.callbacks.onStartLevel) this.callbacks.onStartLevel(opts.unlockedLevel);
       });
       document.getElementById('btnBoutPreview').addEventListener('click', () => {
         if (this.callbacks.onStartLevel) this.callbacks.onStartLevel(opts.unlockedLevel);
+      });
+      document.getElementById('btnTitleBoxer').addEventListener('click', () => {
+        if (this.callbacks.onBoxerSelect) this.callbacks.onBoxerSelect('title');
+      });
+      document.getElementById('btnBoxerSelect').addEventListener('click', () => {
+        if (this.callbacks.onBoxerSelect) this.callbacks.onBoxerSelect('title');
       });
       document.getElementById('btnLevelSelect').addEventListener('click', () => {
         if (this.callbacks.onLevelSelect) this.callbacks.onLevelSelect();
@@ -5356,6 +5847,155 @@ body {
       });
       document.getElementById('btnTitleSettings').addEventListener('click', () => {
         if (this.callbacks.onOpenSettings) this.callbacks.onOpenSettings('title');
+      });
+    }
+
+    drawSingleBoxerPortrait(canvas, boxerCfg) {
+      if (!canvas || !G.Boxer) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const preview = new G.Boxer(Object.assign({ isPlayer: true, x: 20, y: 68, scale: 0.43 }, boxerCfg));
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      preview.update(0.016);
+      preview.render(ctx);
+    }
+
+    showBoxerSelect(opts) {
+      if (!this.root) return;
+      this.stopPreviewLoop();
+      this.root.classList.add('is-blocking');
+
+      const boxers = opts.boxers || G.BOXERS || [];
+      let selectedId = opts.selectedId || (boxers[0] && boxers[0].id) || 'kai';
+
+      const cardsHtml = boxers.map((b) => {
+        const isSel = b.id === selectedId;
+        const hpTag = b.hp + ' HP';
+        return `
+          <button
+            type="button"
+            class="boxer-card ${isSel ? 'is-selected' : ''}"
+            data-boxer-id="${b.id}"
+            style="--boxer-accent: ${b.accent};"
+          >
+            <div class="boxer-card-top">
+              <span class="boxer-role">${b.title}</span>
+              <span class="boxer-active-pill">${isSel ? 'ACTIVE' : 'PICK'}</span>
+            </div>
+            <div class="boxer-stage">
+              <canvas class="boxer-preview-canvas" data-boxer-id="${b.id}" width="136" height="112"></canvas>
+            </div>
+            <div class="boxer-name">${b.shortName}</div>
+            <div class="boxer-perk">${hpTag} • ${b.perk.replace(hpTag + ' • ', '')}</div>
+            <div class="boxer-stats">
+              <div class="stat-bar-row"><span>PWR</span><div class="stat-bar"><i style="width:${b.stats.power}%"></i></div></div>
+              <div class="stat-bar-row"><span>DEF</span><div class="stat-bar"><i style="width:${b.stats.defense}%"></i></div></div>
+              <div class="stat-bar-row"><span>SPD</span><div class="stat-bar"><i style="width:${b.stats.speed}%"></i></div></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const activeBoxer = boxers.find((b) => b.id === selectedId) || boxers[0];
+
+      this.root.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="boxers-panel">
+            <div class="panel-header">
+              <div>
+                <div class="modal-tag">BLUE CORNER ROSTER</div>
+                <h2 class="panel-title">CHOOSE YOUR BOXER</h2>
+              </div>
+              <button type="button" class="btn btn-ghost" id="btnBoxerBack">BACK</button>
+            </div>
+
+            <div class="boxers-grid">${cardsHtml}</div>
+
+            <div class="boxer-select-footer">
+              <div class="boxer-footer-info">
+                <strong id="boxerFooterName" style="color:${activeBoxer.accent}">${activeBoxer.name}</strong>
+                <span id="boxerFooterTagline">${activeBoxer.tagline}</span>
+              </div>
+              <div class="boxer-footer-actions">
+                <button type="button" class="btn btn-primary" id="btnBoxerFight">ENTER RING →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const previews = [];
+      this.root.querySelectorAll('.boxer-preview-canvas').forEach((canvas) => {
+        const bId = canvas.dataset.boxerId;
+        const cfg = boxers.find((b) => b.id === bId);
+        if (!cfg || !G.Boxer) return;
+        const fighter = new G.Boxer(Object.assign({
+          isPlayer: true,
+          x: 56,
+          y: 102,
+          scale: 0.54 * (cfg.scale || 1)
+        }, cfg));
+        fighter.idlePhase = previews.length * 1.2;
+        previews.push({ id: bId, canvas: canvas, ctx: canvas.getContext('2d'), fighter: fighter });
+      });
+      this._previewInstances = previews;
+
+      let lastTs = performance.now();
+      const animatePreviews = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        for (let i = 0; i < previews.length; i += 1) {
+          const item = previews[i];
+          item.fighter.update(dt);
+          item.ctx.clearRect(0, 0, item.canvas.width, item.canvas.height);
+          item.fighter.render(item.ctx);
+        }
+        this._previewRafId = requestAnimationFrame(animatePreviews);
+      };
+      this._previewRafId = requestAnimationFrame(animatePreviews);
+
+      this.root.querySelectorAll('.boxer-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const nextId = card.dataset.boxerId;
+          selectedId = nextId;
+          const chosen = this.callbacks.onSelectBoxer
+            ? this.callbacks.onSelectBoxer(nextId)
+            : boxers.find((b) => b.id === nextId);
+
+          this.root.querySelectorAll('.boxer-card').forEach((c) => {
+            const match = c.dataset.boxerId === nextId;
+            c.classList.toggle('is-selected', match);
+            const pill = c.querySelector('.boxer-active-pill');
+            if (pill) pill.textContent = match ? 'ACTIVE' : 'PICK';
+          });
+
+          const matchPreview = previews.find((p) => p.id === nextId);
+          if (matchPreview && G.FIGHTER_STATES) {
+            matchPreview.fighter.setState(G.FIGHTER_STATES.COUNTER, 0.36);
+          }
+
+          if (chosen) {
+            const nameEl = document.getElementById('boxerFooterName');
+            const tagEl = document.getElementById('boxerFooterTagline');
+            if (nameEl) {
+              nameEl.textContent = chosen.name;
+              nameEl.style.color = chosen.accent;
+            }
+            if (tagEl) tagEl.textContent = chosen.tagline;
+          }
+        });
+      });
+
+      document.getElementById('btnBoxerBack').addEventListener('click', () => {
+        this.stopPreviewLoop();
+        if (opts.onDone) opts.onDone();
+      });
+
+      document.getElementById('btnBoxerFight').addEventListener('click', () => {
+        this.stopPreviewLoop();
+        if (this.callbacks.onStartLevel) {
+          this.callbacks.onStartLevel(opts.unlockedLevel || 1);
+        }
       });
     }
 
@@ -5413,9 +6053,11 @@ body {
       });
     }
 
-    showLevelSelect(levels, saveManager) {
+    showLevelSelect(levels, saveManager, playerBoxer) {
       if (!this.root) return;
+      this.stopPreviewLoop();
       this.root.classList.add('is-blocking');
+      const boxer = playerBoxer || (G.getBoxerById ? G.getBoxerById(saveManager.getSelectedBoxerId()) : { shortName: 'KAI RENO', accent: '#2ae8ff' });
 
       const cardsHtml = levels.map((lvl) => {
         const unlocked = saveManager.isUnlocked(lvl.id);
@@ -5452,13 +6094,19 @@ body {
                 <div class="modal-tag">5-BOUT CAMPAIGN</div>
                 <h2 class="panel-title">SELECT YOUR BOUT</h2>
               </div>
-              <button type="button" class="btn btn-ghost" id="btnBackToTitle">BACK</button>
+              <div class="panel-header-actions">
+                <button type="button" class="btn btn-secondary" id="btnLevelsBoxer" style="border-color:${boxer.accent}">BOXER: ${boxer.shortName}</button>
+                <button type="button" class="btn btn-ghost" id="btnBackToTitle">BACK</button>
+              </div>
             </div>
             <div class="levels-grid">${cardsHtml}</div>
           </div>
         </div>
       `;
 
+      document.getElementById('btnLevelsBoxer').addEventListener('click', () => {
+        if (this.callbacks.onBoxerSelect) this.callbacks.onBoxerSelect('levels');
+      });
       document.getElementById('btnBackToTitle').addEventListener('click', () => {
         if (this.callbacks.onTitle) this.callbacks.onTitle();
       });
@@ -5750,11 +6398,21 @@ body {
       });
     }
 
-    showTransition(level, onReady) {
+    showTransition(level, playerBoxer, onReady) {
+      let cb = onReady;
+      let boxer = playerBoxer;
+      if (typeof playerBoxer === 'function') {
+        cb = playerBoxer;
+        boxer = null;
+      }
+      if (!boxer) {
+        boxer = { name: 'KAI "PULSE" RENO', title: 'YOUR CORNER' };
+      }
       if (!this.root) {
-        if (onReady) onReady();
+        if (cb) cb();
         return;
       }
+      this.stopPreviewLoop();
       const bgStyle = level.bgImage
         ? `style="background-image: linear-gradient(180deg, rgba(10, 14, 26, 0.72), rgba(6, 9, 17, 0.94)), url('${level.bgImage}'); background-size: cover; background-position: center;"`
         : '';
@@ -5768,8 +6426,8 @@ body {
 
             <div class="versus-banner">
               <div class="corner-box corner-blue">
-                <span>YOUR CORNER</span>
-                <strong>KAI "PULSE" RENO</strong>
+                <span>${boxer.title || 'YOUR CORNER'}</span>
+                <strong>${boxer.name}</strong>
               </div>
               <div class="vs-crest">VS</div>
               <div class="corner-box corner-red">
@@ -5790,7 +6448,7 @@ body {
         finished = true;
         clearTimeout(this._transitionTimer);
         this.hideAll();
-        if (onReady) onReady();
+        if (cb) cb();
       };
 
       const curtain = document.getElementById('transitionCurtain');
@@ -5859,6 +6517,15 @@ body {
           this.audio.playUiClick();
           this.openLevelSelect();
         },
+        onBoxerSelect: (returnTo) => {
+          this.audio.playUiClick();
+          this.openBoxerSelect(returnTo);
+        },
+        onSelectBoxer: (boxerId) => {
+          this.audio.playUiClick();
+          this.selectBoxer(boxerId);
+          return this.playerBoxer;
+        },
         onStartLevel: (levelId) => {
           this.audio.playUiClick();
           this.startLevel(levelId, true);
@@ -5899,7 +6566,8 @@ body {
       });
 
       this.currentLevel = G.getLevelById(1);
-      this.player = new G.Boxer({ isPlayer: true, x: 325, y: 386 });
+      this.playerBoxer = G.getBoxerById(this.save.getSelectedBoxerId());
+      this.player = new G.Boxer(Object.assign({ isPlayer: true, x: 325, y: 386, maxHp: this.playerBoxer.hp }, this.playerBoxer));
       this.opponent = new G.Boxer(Object.assign({ isPlayer: false, x: 635, y: 386 }, this.currentLevel.opponent));
 
       this.dpr = 1;
@@ -5926,7 +6594,9 @@ body {
       const s = this.save.getSettings();
       this.audio.syncSettings();
       this.effects.shakeEnabled = s.screenShake !== false;
-      this.ai.setTimingScale(s.timingAssist === 'extraEasy' ? 1.25 : 1.0);
+      const assistScale = s.timingAssist === 'extraEasy' ? 1.25 : 1.0;
+      const boxerTiming = (this.playerBoxer && this.playerBoxer.timingBonus) || 1.0;
+      this.ai.setTimingScale(assistScale * boxerTiming);
       if (this.mode === 'playing') {
         this.input.setActionBarMode(s.showActionButtons !== false, this.currentLevel.requireExactLane);
       }
@@ -5990,6 +6660,7 @@ body {
       this.screens.showTitle({
         level: this.currentLevel,
         levelRecord: lvlRecord,
+        playerBoxer: this.playerBoxer,
         totalStars: this.save.getTotalStars(),
         totalScore: this.save.getTotalScore(),
         clearedCount: this.save.getClearedCount(),
@@ -6003,11 +6674,39 @@ body {
       this.mode = 'menu';
       this.hud.setVisible(false);
       this.input.setActionBarMode(false);
-      this.screens.showLevelSelect(LEVELS, this.save);
+      this.screens.showLevelSelect(LEVELS, this.save, this.playerBoxer);
+    }
+
+    selectBoxer(boxerId) {
+      this.save.setSelectedBoxerId(boxerId);
+      this.playerBoxer = G.getBoxerById(boxerId);
+      this.setupFightersForLevel(this.currentLevel);
+      this.applySettings();
+    }
+
+    openBoxerSelect(returnTo) {
+      this.mode = 'menu';
+      this.hud.setVisible(false);
+      this.input.setActionBarMode(false);
+      this.screens.showBoxerSelect({
+        boxers: G.BOXERS,
+        selectedId: this.playerBoxer.id,
+        unlockedLevel: this.save.data.unlockedLevel,
+        onDone: () => {
+          this.audio.playUiClick();
+          if (returnTo === 'levels') {
+            this.openLevelSelect();
+          } else {
+            this.openTitle();
+          }
+        }
+      });
     }
 
     setupFightersForLevel(level) {
-      this.player.reset(100);
+      this.playerBoxer = G.getBoxerById(this.save.getSelectedBoxerId());
+      this.player = new G.Boxer(Object.assign({ isPlayer: true, x: 325, y: 386, maxHp: this.playerBoxer.hp }, this.playerBoxer));
+      this.player.reset(this.playerBoxer.hp);
       this.opponent = new G.Boxer(Object.assign({ isPlayer: false, x: 635, y: 386 }, level.opponent));
       this.opponent.reset(level.opponent.hp);
     }
@@ -6015,10 +6714,11 @@ body {
     startLevel(levelId, withTransition) {
       this.currentLevel = G.getLevelById(levelId);
       this.setupFightersForLevel(this.currentLevel);
-      this.combat.reset(this.currentLevel);
+      this.combat.reset(this.currentLevel, this.playerBoxer);
       this.effects.clear();
       this.arena.reset();
       this.ai.reset(this.currentLevel);
+      this.applySettings();
       this.input.clear();
 
       this.timeRemaining = this.currentLevel.hasTimer ? this.currentLevel.timeLimit : 0;
@@ -6045,7 +6745,7 @@ body {
 
       if (withTransition) {
         this.mode = 'transition';
-        this.screens.showTransition(this.currentLevel, beginPlay);
+        this.screens.showTransition(this.currentLevel, this.playerBoxer, beginPlay);
       } else {
         this.screens.hideAll();
         beginPlay();
