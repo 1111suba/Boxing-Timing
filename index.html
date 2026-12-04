@@ -2836,40 +2836,51 @@ body {
       this.playBell();
     }
 
-    playClap(delay, pitchShift) {
+    playClap(delay, pitchShift, volumeScale) {
       const shift = pitchShift || 1;
-      this.playNoise(0.06, 1380 * shift, 0.13, delay || 0);
-      this.playNoise(0.045, 2250 * shift, 0.08, (delay || 0) + 0.008);
+      const v = volumeScale || 1;
+      this.playNoise(0.055, 1380 * shift, 0.12 * v, delay || 0);
+      this.playNoise(0.04, 2280 * shift, 0.075 * v, (delay || 0) + 0.008);
     }
 
     playWhistle(delay) {
       const d = delay || 0;
-      this.playTone(2480, 2740, 0.1, 'sine', 0.055, d);
-      this.playTone(2740, 2560, 0.12, 'sine', 0.048, d + 0.1);
-      this.playTone(2560, 2820, 0.09, 'sine', 0.042, d + 0.22);
+      this.playTone(2180, 2660, 0.11, 'sine', 0.05, d);
+      this.playTone(2660, 2460, 0.14, 'sine', 0.046, d + 0.11);
+      this.playTone(2480, 2840, 0.1, 'sine', 0.038, d + 0.28);
     }
 
     playCrowdCheer() {
-      this.playNoise(0.95, 880, 0.13, 0);
-      this.playNoise(0.85, 1580, 0.09, 0.1);
+      this.playNoise(0.85, 860, 0.12, 0);
+      this.playNoise(0.75, 1520, 0.08, 0.08);
+    }
+
+    playWinApplauseAndWhistle() {
+      this.playNoise(1.35, 840, 0.14, 0.02);
+      this.playNoise(1.15, 1560, 0.095, 0.12);
       const clapEvents = [
-        { t: 0.05, p: 0.94 },
-        { t: 0.14, p: 1.08 },
-        { t: 0.24, p: 0.98 },
-        { t: 0.34, p: 1.12 },
-        { t: 0.44, p: 0.92 },
-        { t: 0.56, p: 1.05 },
-        { t: 0.68, p: 0.96 },
-        { t: 0.82, p: 1.09 }
+        { t: 0.04, p: 0.92, v: 0.95 },
+        { t: 0.11, p: 1.09, v: 0.85 },
+        { t: 0.19, p: 0.98, v: 1.0 },
+        { t: 0.27, p: 1.14, v: 0.9 },
+        { t: 0.35, p: 0.90, v: 0.95 },
+        { t: 0.44, p: 1.06, v: 0.88 },
+        { t: 0.54, p: 0.95, v: 0.92 },
+        { t: 0.64, p: 1.11, v: 0.82 },
+        { t: 0.76, p: 0.96, v: 0.8 },
+        { t: 0.90, p: 1.07, v: 0.72 },
+        { t: 1.06, p: 0.94, v: 0.62 },
+        { t: 1.24, p: 1.05, v: 0.5 }
       ];
       clapEvents.forEach((ev) => {
-        this.playClap(ev.t, ev.p);
+        this.playClap(ev.t, ev.p, ev.v);
       });
-      this.playWhistle(0.16);
+      this.playWhistle(0.15);
+      this.playTone(2320, 2760, 0.09, 'sine', 0.036, 0.82);
     }
 
     playVictoryFanfare() {
-      this.playCrowdCheer();
+      this.playWinApplauseAndWhistle();
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, idx) => {
         this.playTone(freq, freq, 0.22, 'triangle', 0.16, idx * 0.11);
@@ -3238,21 +3249,41 @@ body {
       }
     }
 
-    spawnCrowdCheerPop(width) {
+    spawnCrowdCheerPop(width, cornerAccent) {
       this.crowdCheers.length = 0;
-      const slots = [90, 165, 240, 320, 480, 640, 720, 795, 870];
-      const colors = ['#2ae8ff', '#ffd147', '#38f29b', '#ff934f', '#ffd147', '#2ae8ff', '#38f29b', '#ffd147', '#ff934f'];
-      slots.forEach((x, idx) => {
+      const w = width || 960;
+      const cornerColor = cornerAccent || '#2ae8ff';
+      const shirtColors = [cornerColor, '#ffd147', '#38f29b', '#ff6b4a', cornerColor, '#f59e0b', '#38bdf8', '#ff5fa2', cornerColor, '#38f29b'];
+      const skinTones = ['#e2ab88', '#b87450', '#f0c2a2', '#9c6240', '#d7936e', '#c68460'];
+      const hairStyles = ['cap', 'short', 'bob', 'afro', 'cap', 'short'];
+      const hairColors = ['#151c2e', '#2b1e16', '#3d251e', '#111520', '#4a3222'];
+      const cheerLabels = ['WOO!', 'NICE!', 'CHAMP!', 'GO!', 'YEAH!'];
+      const count = 11;
+      const margin = 58;
+      const step = (w - margin * 2) / (count - 1);
+
+      for (let idx = 0; idx < count; idx += 1) {
+        const isBackRow = idx % 2 === 1;
+        const jitterX = (idx % 3 - 1) * 7;
+        const role = idx % 3 === 1 ? 'cheer' : 'clap';
         this.crowdCheers.push({
-          x: x + ((idx % 2 === 0 ? -1 : 1) * 6),
-          baseY: 540,
-          targetY: 474 + (idx % 3) * 8,
-          color: colors[idx % colors.length],
-          phase: idx * 0.75,
-          life: 2.0,
-          maxLife: 2.0
+          x: margin + idx * step + jitterX,
+          baseY: 548,
+          targetY: isBackRow ? 464 + (idx % 3) * 4 : 482 + (idx % 2) * 5,
+          scale: isBackRow ? 0.88 : 1.0,
+          depthAlpha: isBackRow ? 0.88 : 0.98,
+          color: shirtColors[idx % shirtColors.length],
+          skin: skinTones[idx % skinTones.length],
+          hair: hairColors[idx % hairColors.length],
+          hairStyle: hairStyles[idx % hairStyles.length],
+          role: role,
+          shout: idx === 1 || idx === 4 || idx === 7 || idx === 9 ? cheerLabels[idx % cheerLabels.length] : null,
+          phase: idx * 0.65,
+          delay: (idx % 4) * 0.045,
+          life: 3.1,
+          maxLife: 3.1
         });
-      });
+      }
     }
 
     update(dt) {
@@ -3371,69 +3402,155 @@ body {
       }
 
       for (const ch of this.crowdCheers) {
-        const elapsed = ch.maxLife - ch.life;
-        const popIn = Math.min(1, elapsed / 0.18);
-        const fadeOut = ch.life < 0.35 ? Math.max(0, ch.life / 0.35) : 1;
-        const jump = Math.abs(Math.sin(ch.phase * 0.55)) * 10;
+        const elapsed = Math.max(0, ch.maxLife - ch.life - (ch.delay || 0));
+        if (elapsed <= 0) continue;
+        const popIn = Math.min(1, elapsed / 0.22);
+        const fadeOut = ch.life < 0.45 ? Math.max(0, ch.life / 0.45) : 1;
+        const bounceFreq = ch.role === 'cheer' ? 0.68 : 0.55;
+        const jump = Math.abs(Math.sin(ch.phase * bounceFreq)) * (ch.role === 'cheer' ? 12 : 8);
         const cy = ch.baseY - (ch.baseY - ch.targetY) * (1 - Math.pow(1 - popIn, 3)) - jump;
         const clap = Math.abs(Math.sin(ch.phase));
+        const alpha = fadeOut * (ch.depthAlpha || 0.96);
 
         ctx.save();
-        ctx.globalAlpha = fadeOut * 0.94;
+        ctx.globalAlpha = alpha;
         ctx.translate(ch.x, cy);
+        if (ch.scale && ch.scale !== 1) {
+          ctx.scale(ch.scale, ch.scale);
+        }
 
-        // Spectator torso, shirt fill & head
+        // Subtle fan jersey / jacket torso with outline
         ctx.fillStyle = '#151e36';
-        ctx.strokeStyle = ch.color;
+        ctx.strokeStyle = 'rgba(7, 10, 20, 0.85)';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.roundRect(-15, 14, 30, 44, 10);
+        ctx.roundRect(-16, 13, 32, 46, 10);
         ctx.fill();
         ctx.stroke();
 
-        // Subtle collar accent
+        // Bright team stripe & collar
         ctx.fillStyle = ch.color;
-        ctx.globalAlpha = fadeOut * 0.28;
-        ctx.fillRect(-10, 16, 20, 10);
-        ctx.globalAlpha = fadeOut * 0.94;
+        ctx.beginPath();
+        ctx.roundRect(-13, 15, 26, 15, 6);
+        ctx.fill();
+        ctx.fillStyle = ch.skin;
+        ctx.fillRect(-4, 9, 8, 7);
 
-        // Head + joyful expression
-        ctx.fillStyle = '#1c2742';
+        // Head
+        ctx.fillStyle = ch.skin;
+        ctx.strokeStyle = 'rgba(7, 10, 20, 0.78)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Clapping hands & open-palms motion
-        const handSpread = 3.5 + clap * 11.5;
-        ctx.strokeStyle = ch.color;
-        ctx.lineWidth = 4.5;
-        ctx.lineCap = 'round';
+        // Hair / Cap
+        ctx.fillStyle = ch.hairStyle === 'cap' ? ch.color : ch.hair;
+        if (ch.hairStyle === 'cap') {
+          ctx.beginPath();
+          ctx.arc(0, -3, 12, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(-10, -4, 24, 4);
+        } else if (ch.hairStyle === 'afro') {
+          ctx.beginPath();
+          ctx.arc(0, -5, 13.5, Math.PI * 0.88, Math.PI * 2.12);
+          ctx.fill();
+        } else if (ch.hairStyle === 'bob') {
+          ctx.beginPath();
+          ctx.arc(0, -3, 12.5, Math.PI * 0.8, Math.PI * 2.2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, -4, 11.8, Math.PI * 0.98, Math.PI * 2.02);
+          ctx.fill();
+        }
+
+        // Happy eyes & cheering open smile
+        ctx.strokeStyle = '#141926';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(-12, 22);
-        ctx.lineTo(-handSpread, -4);
-        ctx.moveTo(12, 22);
-        ctx.lineTo(handSpread, -4);
+        ctx.arc(-3.6, -0.5, 2.2, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(3.6, -0.5, 2.2, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
 
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#3b151a';
         ctx.beginPath();
-        ctx.arc(-handSpread, -5, 3, 0, Math.PI * 2);
-        ctx.arc(handSpread, -5, 3, 0, Math.PI * 2);
+        ctx.arc(0, 3.6, 3.6, 0, Math.PI);
         ctx.fill();
 
-        // Crisp clap burst lines when hands meet
-        if (clap < 0.28) {
-          ctx.strokeStyle = '#ffd147';
-          ctx.lineWidth = 2;
+        if (ch.role === 'cheer') {
+          // Pumping arms raised in excitement
+          const pump = Math.sin(ch.phase * 0.8) * 5;
+          ctx.strokeStyle = ch.color;
+          ctx.lineWidth = 4.6;
+          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(-6, -15);
-          ctx.lineTo(-10, -21);
-          ctx.moveTo(0, -16);
-          ctx.lineTo(0, -23);
-          ctx.moveTo(6, -15);
-          ctx.lineTo(10, -21);
+          ctx.moveTo(-13, 21);
+          ctx.lineTo(-19, -8 + pump);
+          ctx.moveTo(13, 21);
+          ctx.lineTo(19, -8 - pump);
           ctx.stroke();
+
+          ctx.fillStyle = ch.skin;
+          ctx.beginPath();
+          ctx.arc(-19, -10 + pump, 3.8, 0, Math.PI * 2);
+          ctx.arc(19, -10 - pump, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Brisk hand clapping with crisp clap burst lines
+          const handSpread = 3 + clap * 11;
+          ctx.strokeStyle = ch.color;
+          ctx.lineWidth = 4.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-13, 22);
+          ctx.lineTo(-handSpread, -2);
+          ctx.moveTo(13, 22);
+          ctx.lineTo(handSpread, -2);
+          ctx.stroke();
+
+          ctx.fillStyle = ch.skin;
+          ctx.beginPath();
+          ctx.arc(-handSpread, -3, 3.6, 0, Math.PI * 2);
+          ctx.arc(handSpread, -3, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (clap < 0.3) {
+            ctx.strokeStyle = '#ffd147';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-6, -13);
+            ctx.lineTo(-10, -19);
+            ctx.moveTo(0, -14);
+            ctx.lineTo(0, -21);
+            ctx.moveTo(6, -13);
+            ctx.lineTo(10, -19);
+            ctx.stroke();
+          }
+        }
+
+        // Crisp mini cheer bubble on select spectators during first 1.8s
+        if (ch.shout && elapsed < 1.85) {
+          const shoutFade = elapsed < 0.2 ? elapsed / 0.2 : elapsed > 1.45 ? (1.85 - elapsed) / 0.4 : 1;
+          ctx.save();
+          ctx.globalAlpha = alpha * Math.max(0, shoutFade);
+          ctx.translate(0, -29 - jump * 0.25);
+          ctx.fillStyle = 'rgba(9, 13, 24, 0.9)';
+          ctx.strokeStyle = ch.color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(-22, -10, 44, 17, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 9px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ch.shout, 0, 2);
+          ctx.restore();
         }
         ctx.restore();
       }
@@ -7401,7 +7518,7 @@ body {
       this.cues.clear();
       this.hud.hideTutorial();
       this.pendingOutcome = outcome;
-      this.endDelayTimer = outcome.won ? 1.15 : 0.8;
+      this.endDelayTimer = outcome.won ? 1.5 : 0.8;
 
       if (outcome.won) {
         this.player.setState(FIGHTER_STATES.VICTORY, 5);
@@ -7411,7 +7528,7 @@ body {
         } else {
           this.hud.showPhaseBanner('KNOCKOUT!', this.opponent.name + ' IS DOWN!');
         }
-        this.effects.spawnCrowdCheerPop(CANVAS_WIDTH);
+        this.effects.spawnCrowdCheerPop(CANVAS_WIDTH, this.playerBoxer && this.playerBoxer.accent);
         this.audio.playKO();
         this.audio.playVictoryFanfare();
         if (this.currentLevel.id === LEVELS.length) {
