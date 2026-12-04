@@ -2980,11 +2980,11 @@ body {
         allowedTypes: [CUE_TYPES.STANDARD, CUE_TYPES.FEINT]
       },
       palette: {
-        skyTop: '#170d2e',
-        skyBottom: '#34154a',
-        accent: '#c084fc',
-        mat: '#2b1b42',
-        ropes: '#e879f9'
+        skyTop: '#240b0e',
+        skyBottom: '#4a1710',
+        accent: '#ff8a3d',
+        mat: '#33171d',
+        ropes: '#ff6b3d'
       }
     },
     {
@@ -3272,15 +3272,20 @@ body {
 
     drawClubAtmosphere(ctx) {
       ctx.save();
+      let eqGrad = this.ringGradCache.get('club_eq');
+      if (!eqGrad) {
+        eqGrad = ctx.createLinearGradient(0, 235, 0, 355);
+        eqGrad.addColorStop(0, 'rgba(255, 138, 61, 0.34)');
+        eqGrad.addColorStop(0.5, 'rgba(255, 72, 66, 0.18)');
+        eqGrad.addColorStop(1, 'rgba(255, 55, 70, 0.02)');
+        this.ringGradCache.set('club_eq', eqGrad);
+      }
+      ctx.fillStyle = eqGrad;
       const barCount = 24;
       const barWidth = G.CANVAS_WIDTH / barCount;
       for (let i = 0; i < barCount; i += 1) {
         const wave = Math.abs(Math.sin(this.time * 4.6 + i * 0.55));
         const h = 28 + wave * 92;
-        const grad = ctx.createLinearGradient(0, 355 - h, 0, 355);
-        grad.addColorStop(0, 'rgba(232, 121, 249, 0.28)');
-        grad.addColorStop(1, 'rgba(139, 92, 246, 0.02)');
-        ctx.fillStyle = grad;
         ctx.fillRect(i * barWidth + 6, 355 - h, barWidth - 12, h);
       }
       ctx.restore();
