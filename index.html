@@ -118,7 +118,6 @@ body {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  backdrop-filter: blur(8px);
   cursor: pointer;
   touch-action: manipulation;
   box-shadow:
@@ -2518,8 +2517,14 @@ body {
 
     spawnImpactBurst(x, y, color, count, speed) {
       const c = color || '#ffd147';
-      const n = count || 14;
+      const n = Math.min(count || 14, 16);
       const spd = speed || 260;
+      if (this.particles.length > 80) {
+        this.particles.splice(0, this.particles.length - 60);
+      }
+      if (this.rings.length > 12) {
+        this.rings.splice(0, this.rings.length - 10);
+      }
       for (let i = 0; i < n; i += 1) {
         const angle = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.45;
         const mag = spd * (0.45 + Math.random() * 0.65);
@@ -2679,24 +2684,28 @@ body {
     }
 
     render(ctx, width, height) {
-      for (const r of this.rings) {
+      if (this.rings.length > 0) {
         ctx.save();
-        ctx.globalAlpha = r.alpha;
-        ctx.strokeStyle = r.color;
-        ctx.lineWidth = r.lineWidth;
-        ctx.beginPath();
-        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-        ctx.stroke();
+        for (const r of this.rings) {
+          ctx.globalAlpha = r.alpha;
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = r.lineWidth;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
-      for (const p of this.particles) {
+      if (this.particles.length > 0) {
         ctx.save();
-        ctx.globalAlpha = p.alpha;
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        for (const p of this.particles) {
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 
@@ -3112,6 +3121,8 @@ body {
       this.shiftY = 0;
       this.ropeWave = 0;
       this.bgCache = new Map();
+      this.bakedBgCache = new Map();
+      this.ringGradCache = new Map();
       this.dustMotes = Array.from({ length: 22 }, function (_, i) {
         return {
           x: (i * 137) % G.CANVAS_WIDTH,
@@ -3129,8 +3140,47 @@ body {
         if (!lvl.bgImage || this.bgCache.has(lvl.bgImage)) continue;
         const img = new Image();
         img.decoding = 'async';
+        img.onload = () => {
+          this.bakeBackdrop(lvl.bgImage, img);
+        };
         img.src = lvl.bgImage;
         this.bgCache.set(lvl.bgImage, img);
+      }
+    }
+
+    bakeBackdrop(key, img) {
+      try {
+        const scale = 1.05;
+        const w = Math.ceil(G.CANVAS_WIDTH * scale);
+        const h = Math.ceil(G.CANVAS_HEIGHT * scale);
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0, w, h);
+
+        const vignette = octx.createRadialGradient(
+          w * 0.5,
+          h * 0.48,
+          w * 0.22,
+          w * 0.5,
+          h * 0.5,
+          w * 0.7
+        );
+        vignette.addColorStop(0, 'rgba(6, 9, 18, 0.08)');
+        vignette.addColorStop(1, 'rgba(5, 8, 16, 0.56)');
+        octx.fillStyle = vignette;
+        octx.fillRect(0, 0, w, h);
+
+        const hudShade = octx.createLinearGradient(0, 0, 0, 130);
+        hudShade.addColorStop(0, 'rgba(6, 9, 18, 0.62)');
+        hudShade.addColorStop(1, 'rgba(6, 9, 18, 0)');
+        octx.fillStyle = hudShade;
+        octx.fillRect(0, 0, w, 130);
+
+        this.bakedBgCache.set(key, off);
+      } catch (_e) {
+        // Ignore offscreen failure
       }
     }
 
@@ -3158,16 +3208,33 @@ body {
     }
 
     renderBackground(ctx, level) {
-      const pal = level.palette;
-      const sky = ctx.createLinearGradient(0, 0, 0, G.CANVAS_HEIGHT);
-      sky.addColorStop(0, pal.skyTop);
-      sky.addColorStop(1, pal.skyBottom);
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, G.CANVAS_WIDTH, G.CANVAS_HEIGHT);
+      const baked = level.bgImage ? this.bakedBgCache.get(level.bgImage) : null;
+      if (baked) {
+        const parallaxX = -this.shiftX * 0.16;
+        const parallaxY = -this.shiftY * 0.12;
+        const drawX = (G.CANVAS_WIDTH - baked.width) * 0.5 + parallaxX;
+        const drawY = (G.CANVAS_HEIGHT - baked.height) * 0.5 + parallaxY;
+        ctx.drawImage(baked, drawX, drawY);
+      } else {
+        const pal = level.palette;
+        let sky = this.ringGradCache.get('sky_' + level.id);
+        if (!sky) {
+          sky = ctx.createLinearGradient(0, 0, 0, G.CANVAS_HEIGHT);
+          sky.addColorStop(0, pal.skyTop);
+          sky.addColorStop(1, pal.skyBottom);
+          this.ringGradCache.set('sky_' + level.id, sky);
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, G.CANVAS_WIDTH, G.CANVAS_HEIGHT);
 
-      const img = level.bgImage ? this.bgCache.get(level.bgImage) : null;
-      if (img && img.complete && img.naturalWidth > 0) {
-        this.drawIllustratedBackdrop(ctx, img);
+        const img = level.bgImage ? this.bgCache.get(level.bgImage) : null;
+        if (img && img.complete && img.naturalWidth > 0) {
+          this.bakeBackdrop(level.bgImage, img);
+          const fresh = this.bakedBgCache.get(level.bgImage);
+          if (fresh) {
+            ctx.drawImage(fresh, (G.CANVAS_WIDTH - fresh.width) * 0.5, (G.CANVAS_HEIGHT - fresh.height) * 0.5);
+          }
+        }
       }
 
       if (level.theme === 'gym') {
@@ -3179,39 +3246,6 @@ body {
       } else if (level.theme === 'spotlight' || level.theme === 'champion') {
         this.drawStadiumAtmosphere(ctx, level);
       }
-    }
-
-    drawIllustratedBackdrop(ctx, img) {
-      ctx.save();
-      const scale = 1.05;
-      const drawW = G.CANVAS_WIDTH * scale;
-      const drawH = G.CANVAS_HEIGHT * scale;
-      const parallaxX = -this.shiftX * 0.16;
-      const parallaxY = -this.shiftY * 0.12;
-      const drawX = (G.CANVAS_WIDTH - drawW) * 0.5 + parallaxX;
-      const drawY = (G.CANVAS_HEIGHT - drawH) * 0.5 + parallaxY;
-
-      ctx.drawImage(img, drawX, drawY, drawW, drawH);
-
-      const vignette = ctx.createRadialGradient(
-        G.CANVAS_WIDTH * 0.5,
-        G.CANVAS_HEIGHT * 0.48,
-        G.CANVAS_WIDTH * 0.22,
-        G.CANVAS_WIDTH * 0.5,
-        G.CANVAS_HEIGHT * 0.5,
-        G.CANVAS_WIDTH * 0.72
-      );
-      vignette.addColorStop(0, 'rgba(6, 9, 18, 0.08)');
-      vignette.addColorStop(1, 'rgba(5, 8, 16, 0.56)');
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, G.CANVAS_WIDTH, G.CANVAS_HEIGHT);
-
-      const hudShade = ctx.createLinearGradient(0, 0, 0, 120);
-      hudShade.addColorStop(0, 'rgba(6, 9, 18, 0.62)');
-      hudShade.addColorStop(1, 'rgba(6, 9, 18, 0)');
-      ctx.fillStyle = hudShade;
-      ctx.fillRect(0, 0, G.CANVAS_WIDTH, 120);
-      ctx.restore();
     }
 
     drawGymAtmosphere(ctx) {
@@ -3305,9 +3339,13 @@ body {
       const leftX = 72 + this.shiftX * 0.45;
       const rightX = G.CANVAS_WIDTH - 72 + this.shiftX * 0.45;
 
-      const apronGrad = ctx.createLinearGradient(0, matY + 56, 0, G.CANVAS_HEIGHT);
-      apronGrad.addColorStop(0, '#171f35');
-      apronGrad.addColorStop(1, '#090d18');
+      let apronGrad = this.ringGradCache.get('apron');
+      if (!apronGrad) {
+        apronGrad = ctx.createLinearGradient(0, 424, 0, G.CANVAS_HEIGHT);
+        apronGrad.addColorStop(0, '#171f35');
+        apronGrad.addColorStop(1, '#090d18');
+        this.ringGradCache.set('apron', apronGrad);
+      }
       ctx.fillStyle = apronGrad;
       ctx.fillRect(0, matY + 56, G.CANVAS_WIDTH, G.CANVAS_HEIGHT - (matY + 56));
 
@@ -3316,10 +3354,14 @@ body {
       ctx.fillRect(0, matY + 56, G.CANVAS_WIDTH, 3);
       ctx.globalAlpha = 1;
 
-      const matGrad = ctx.createLinearGradient(0, matY - 40, 0, matY + 64);
-      matGrad.addColorStop(0, '#1b243b');
-      matGrad.addColorStop(0.55, pal.mat);
-      matGrad.addColorStop(1, '#12192b');
+      let matGrad = this.ringGradCache.get('mat_' + level.id);
+      if (!matGrad) {
+        matGrad = ctx.createLinearGradient(0, 334, 0, 438);
+        matGrad.addColorStop(0, '#1b243b');
+        matGrad.addColorStop(0.55, pal.mat);
+        matGrad.addColorStop(1, '#12192b');
+        this.ringGradCache.set('mat_' + level.id, matGrad);
+      }
       ctx.fillStyle = matGrad;
       ctx.beginPath();
       ctx.moveTo(leftX + 36, matY - 38);
@@ -3796,10 +3838,6 @@ body {
         ctx.rotate(-1.35 * fall);
       }
 
-      if (this.flashTimer > 0) {
-        ctx.filter = 'brightness(1.7)';
-      }
-
       this.drawLeg(ctx, -20, -56, -28, 4, false);
       this.drawLeg(ctx, 14, -56, 22, 8, true);
       this.drawArmAndGlove(ctx, -10, -142, pose.backArm, false, pose);
@@ -4071,10 +4109,12 @@ body {
 
       if (pose.gloveGlow > 0.05) {
         ctx.save();
-        ctx.globalAlpha = pose.gloveGlow;
-        ctx.shadowColor = pose.gloveGlowColor;
-        ctx.shadowBlur = 24;
         ctx.fillStyle = pose.gloveGlowColor;
+        ctx.globalAlpha = pose.gloveGlow * 0.24;
+        ctx.beginPath();
+        ctx.arc(4, 0, 29, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = pose.gloveGlow * 0.45;
         ctx.beginPath();
         ctx.arc(4, 0, 21, 0, Math.PI * 2);
         ctx.fill();
@@ -4907,6 +4947,7 @@ body {
       this.callbacks = callbacks || {};
       this.visible = false;
       this.elements = {};
+      this.prev = {};
       this.build();
     }
 
@@ -5069,6 +5110,7 @@ body {
 
     setVisible(visible) {
       this.visible = Boolean(visible);
+      this.prev = {};
       if (this.elements.container) {
         this.elements.container.style.display = this.visible ? 'flex' : 'none';
       }
@@ -5083,62 +5125,111 @@ body {
       const bossPhase = state.bossPhase;
 
       if (!this.visible || !level) return;
+      const prev = this.prev;
 
-      this.elements.playerName.textContent = player.name;
-      this.elements.playerHpText.textContent = Math.ceil(player.hp) + '/' + player.maxHp;
-      const pPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
-      this.elements.playerHpFill.style.width = pPct + '%';
-      if (this.elements.playerHpTrail) this.elements.playerHpTrail.style.width = pPct + '%';
-
-      this.elements.opponentName.textContent = opponent.name;
-      this.elements.opponentHpText.textContent = Math.ceil(opponent.hp) + '/' + opponent.maxHp;
-      const oPct = Math.max(0, Math.min(100, (opponent.hp / opponent.maxHp) * 100));
-      this.elements.opponentHpFill.style.width = oPct + '%';
-      if (this.elements.opponentHpTrail) this.elements.opponentHpTrail.style.width = oPct + '%';
-
-      this.elements.staminaWrap.hidden = !level.useStamina;
-      if (level.useStamina) {
-        const sPct = Math.max(0, Math.min(100, (player.stamina / player.maxStamina) * 100));
-        this.elements.staminaFill.style.width = sPct + '%';
-        this.elements.staminaFill.classList.toggle('is-low', sPct < 25);
+      if (prev.playerName !== player.name) {
+        prev.playerName = player.name;
+        this.elements.playerName.textContent = player.name;
       }
 
-      this.elements.levelBadge.textContent = 'LVL ' + level.id + ' • ' + level.name.toUpperCase();
-      this.elements.score.textContent = combat.score.toLocaleString();
+      const pHp = Math.ceil(player.hp);
+      if (prev.pHp !== pHp || prev.pMax !== player.maxHp) {
+        prev.pHp = pHp;
+        prev.pMax = player.maxHp;
+        this.elements.playerHpText.textContent = pHp + '/' + player.maxHp;
+        const pPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100)) + '%';
+        this.elements.playerHpFill.style.width = pPct;
+        if (this.elements.playerHpTrail) this.elements.playerHpTrail.style.width = pPct;
+      }
+
+      if (prev.oppName !== opponent.name) {
+        prev.oppName = opponent.name;
+        this.elements.opponentName.textContent = opponent.name;
+      }
+
+      const oHp = Math.ceil(opponent.hp);
+      if (prev.oHp !== oHp || prev.oMax !== opponent.maxHp) {
+        prev.oHp = oHp;
+        prev.oMax = opponent.maxHp;
+        this.elements.opponentHpText.textContent = oHp + '/' + opponent.maxHp;
+        const oPct = Math.max(0, Math.min(100, (opponent.hp / opponent.maxHp) * 100)) + '%';
+        this.elements.opponentHpFill.style.width = oPct;
+        if (this.elements.opponentHpTrail) this.elements.opponentHpTrail.style.width = oPct;
+      }
+
+      if (prev.useStamina !== level.useStamina) {
+        prev.useStamina = level.useStamina;
+        this.elements.staminaWrap.hidden = !level.useStamina;
+      }
+      if (level.useStamina) {
+        const sInt = Math.round(player.stamina);
+        if (prev.sInt !== sInt) {
+          prev.sInt = sInt;
+          const sPct = Math.max(0, Math.min(100, (player.stamina / player.maxStamina) * 100));
+          this.elements.staminaFill.style.width = sPct + '%';
+          this.elements.staminaFill.classList.toggle('is-low', sPct < 25);
+        }
+      }
+
+      if (prev.levelId !== level.id) {
+        prev.levelId = level.id;
+        this.elements.levelBadge.textContent = 'LVL ' + level.id + ' • ' + level.name.toUpperCase();
+      }
+
+      if (prev.score !== combat.score) {
+        prev.score = combat.score;
+        this.elements.score.textContent = combat.score.toLocaleString();
+      }
 
       if (level.hasTimer) {
-        this.elements.timerLabel.textContent = 'TIME';
         const secs = Math.max(0, Math.ceil(timeRemaining));
-        const m = Math.floor(secs / 60);
-        const s = String(secs % 60).padStart(2, '0');
-        this.elements.timer.textContent = m + ':' + s;
-        this.elements.timer.classList.toggle('is-urgent', secs <= 10);
-      } else {
+        if (prev.timerMode !== 'TIME' || prev.secs !== secs) {
+          prev.timerMode = 'TIME';
+          prev.secs = secs;
+          this.elements.timerLabel.textContent = 'TIME';
+          const m = Math.floor(secs / 60);
+          const s = String(secs % 60).padStart(2, '0');
+          this.elements.timer.textContent = m + ':' + s;
+          this.elements.timer.classList.toggle('is-urgent', secs <= 10);
+        }
+      } else if (prev.timerMode !== 'TRAINING') {
+        prev.timerMode = 'TRAINING';
         this.elements.timerLabel.textContent = 'MODE';
         this.elements.timer.textContent = 'TRAINING';
         this.elements.timer.classList.remove('is-urgent');
       }
 
-      if (combat.combo >= 2) {
-        this.elements.comboPill.hidden = false;
-        this.elements.comboText.textContent = combat.combo + ' COMBO • x' + combat.getComboMultiplier().toFixed(1);
-      } else {
-        this.elements.comboPill.hidden = true;
+      if (prev.combo !== combat.combo) {
+        prev.combo = combat.combo;
+        if (combat.combo >= 2) {
+          this.elements.comboPill.hidden = false;
+          this.elements.comboText.textContent = combat.combo + ' COMBO • x' + combat.getComboMultiplier().toFixed(1);
+        } else {
+          this.elements.comboPill.hidden = true;
+        }
       }
 
-      if (level.bossPhases && bossPhase) {
-        this.elements.phasePill.hidden = false;
-        this.elements.phasePill.textContent = 'PHASE ' + bossPhase + ' / 3';
-      } else {
-        this.elements.phasePill.hidden = true;
+      const phaseVal = level.bossPhases && bossPhase ? bossPhase : 0;
+      if (prev.phaseVal !== phaseVal) {
+        prev.phaseVal = phaseVal;
+        if (phaseVal > 0) {
+          this.elements.phasePill.hidden = false;
+          this.elements.phasePill.textContent = 'PHASE ' + phaseVal + ' / 3';
+        } else {
+          this.elements.phasePill.hidden = true;
+        }
       }
 
-      if (combat.lastGrade && combat.lastGradeTimer > 0) {
-        this.elements.gradeBanner.hidden = false;
-        this.elements.gradeBanner.textContent = combat.lastGrade.label;
-        this.elements.gradeBanner.style.color = combat.lastGrade.color;
-      } else {
-        this.elements.gradeBanner.hidden = true;
+      const gradeKey = combat.lastGrade && combat.lastGradeTimer > 0 ? combat.lastGrade.label : '';
+      if (prev.gradeKey !== gradeKey) {
+        prev.gradeKey = gradeKey;
+        if (gradeKey) {
+          this.elements.gradeBanner.hidden = false;
+          this.elements.gradeBanner.textContent = gradeKey;
+          this.elements.gradeBanner.style.color = combat.lastGrade.color;
+        } else {
+          this.elements.gradeBanner.hidden = true;
+        }
       }
     }
   }
@@ -5728,7 +5819,7 @@ body {
   class BoxingGame {
     constructor() {
       this.canvas = document.getElementById('gameCanvas');
-      this.ctx = this.canvas.getContext('2d');
+      this.ctx = this.canvas.getContext('2d', { alpha: false }) || this.canvas.getContext('2d');
 
       this.save = new G.SaveManager();
       this.input = new G.InputManager();
@@ -5866,13 +5957,19 @@ body {
 
     bindResize() {
       window.addEventListener('resize', () => this.resizeCanvas());
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          this.lastTime = performance.now();
+          this.accumulator = 0;
+        }
+      });
     }
 
     resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       this.dpr = dpr;
-      this.canvas.width = CANVAS_WIDTH * dpr;
-      this.canvas.height = CANVAS_HEIGHT * dpr;
+      this.canvas.width = Math.round(CANVAS_WIDTH * dpr);
+      this.canvas.height = Math.round(CANVAS_HEIGHT * dpr);
     }
 
     openTitle() {
