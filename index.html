@@ -361,6 +361,40 @@ body {
   background: linear-gradient(90deg, #ff4f6d 0%, #ffae4f 100%);
 }
 
+.star-meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.star-meter-label {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--accent-gold);
+  min-width: 52px;
+}
+
+.star-meter-label.is-ready {
+  color: #fff3b0;
+  text-shadow: 0 0 10px rgba(255, 209, 71, 0.85);
+}
+
+.bar-star {
+  flex: 1;
+  height: 7px;
+}
+
+.bar-star-fill {
+  background: linear-gradient(90deg, #f59e0b 0%, #ffd147 100%);
+}
+
+.bar-star-fill.is-ready {
+  background: linear-gradient(90deg, #ffd147 0%, #fff6bf 60%, #ffd147 100%);
+  box-shadow: 0 0 12px rgba(255, 209, 71, 0.85);
+}
+
 .hud-center {
   display: flex;
   flex-direction: column;
@@ -428,6 +462,21 @@ body {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.combo-pill.is-hot {
+  background: rgba(255, 138, 61, 0.24);
+  border-color: #ff934f;
+  color: #ffd8b0;
+  box-shadow: 0 0 14px rgba(255, 138, 61, 0.35);
+}
+
+.combo-pill.is-blazing {
+  background: rgba(255, 79, 109, 0.28);
+  border-color: #ff4f6d;
+  color: #fff2a6;
+  box-shadow: 0 0 18px rgba(255, 79, 109, 0.45);
 }
 
 .phase-pill {
@@ -1376,7 +1425,21 @@ body {
   color: var(--text-main);
 }
 
+.career-pill.is-clickable {
+  appearance: none;
+  cursor: pointer;
+  color: var(--accent-gold);
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.career-pill.is-clickable:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-gold);
+}
+
 .title-card {
+  position: relative;
+  overflow: hidden;
   width: min(100%, 680px);
   max-height: calc(100% - 34px);
   overflow-y: auto;
@@ -1393,12 +1456,35 @@ body {
   animation: vsCardReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.title-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #2ae8ff 30%, #ffd147 50%, #ff4f6d 70%, transparent 100%);
+  opacity: 0.85;
+}
+
 .title-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.18em;
   color: var(--accent-cyan);
   margin-bottom: 4px;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent-mint);
+  box-shadow: 0 0 8px var(--accent-mint);
 }
 
 .game-logo {
@@ -3634,6 +3720,18 @@ body.reduced-motion *::after {
       this.playTone(660, 990, 0.16, 'triangle', 0.15, 0.03);
     }
 
+    playStarReady() {
+      this.playTone(784, 1046.5, 0.12, 'triangle', 0.12, 0);
+      this.playTone(1046.5, 1318.5, 0.15, 'sine', 0.11, 0.08);
+    }
+
+    playSuperCounter() {
+      this.playNoise(0.22, 680, 0.36);
+      this.playTone(180, 46, 0.3, 'sawtooth', 0.3);
+      this.playTone(523.25, 1046.5, 0.22, 'triangle', 0.16, 0.02);
+      this.playTone(783.99, 1567.98, 0.2, 'sine', 0.13, 0.07);
+    }
+
     playPlayerHit() {
       this.playNoise(0.14, 420, 0.28);
       this.playTone(140, 48, 0.22, 'sawtooth', 0.24);
@@ -5205,11 +5303,25 @@ body.reduced-motion *::after {
       ctx.fill();
 
       ctx.save();
-      ctx.strokeStyle = level.shiftingStage ? 'rgba(56, 189, 248, 0.34)' : 'rgba(255, 255, 255, 0.14)';
+      const ringCenterX = G.CANVAS_WIDTH * 0.5 + this.shiftX * 0.45;
+      ctx.strokeStyle = level.shiftingStage ? 'rgba(56, 189, 248, 0.38)' : 'rgba(255, 255, 255, 0.16)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(G.CANVAS_WIDTH * 0.5 + this.shiftX * 0.45, matY + 14, 125, 26, 0, 0, Math.PI * 2);
+      ctx.ellipse(ringCenterX, matY + 14, 125, 26, 0, 0, Math.PI * 2);
       ctx.stroke();
+
+      ctx.strokeStyle = pal.accent;
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(ringCenterX, matY + 14, 102, 20, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = pal.accent;
+      ctx.globalAlpha = 0.16;
+      ctx.font = '900 13px "Arial Black", "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('G0209 ARENA', ringCenterX, matY + 18);
       ctx.restore();
 
       this.drawCornerPost(ctx, leftX + 22, matY - 125, '#2ae8ff');
@@ -5309,6 +5421,7 @@ body.reduced-motion *::after {
       this.attackLane = 'standard';
       this.idlePhase = this.isPlayer ? 0 : Math.PI * 0.65;
       this.flashTimer = 0;
+      this.starCharged = false;
       this.stageShiftX = 0;
       this.stageShiftY = 0;
       this.punchCount = 0;
@@ -5340,6 +5453,7 @@ body.reduced-motion *::after {
       this.stateTimer = 0;
       this.stateDuration = 0;
       this.flashTimer = 0;
+      this.starCharged = false;
       this.stageShiftX = 0;
       this.stageShiftY = 0;
       this.punchCount = 0;
@@ -5364,7 +5478,7 @@ body.reduced-motion *::after {
         }
       } else if (newState === FIGHTER_STATES.COUNTER) {
         this.punchCount += 1;
-        this.punchStyle = this.punchCount % 2 === 1 ? 'cross' : 'uppercut';
+        this.punchStyle = (meta && meta.forceUppercut) ? 'uppercut' : (this.punchCount % 2 === 1 ? 'cross' : 'uppercut');
       }
     }
 
@@ -5659,6 +5773,11 @@ body.reduced-motion *::after {
         pose.gloveGlowColor = '#ffd147';
       }
 
+      if (this.starCharged && (this.state === FIGHTER_STATES.IDLE || this.state === FIGHTER_STATES.BLOCK)) {
+        pose.gloveGlow = Math.max(pose.gloveGlow, 0.48 + 0.32 * Math.abs(Math.sin(this.idlePhase * 1.8)));
+        pose.gloveGlowColor = '#ffd147';
+      }
+
       return pose;
     }
 
@@ -5702,6 +5821,16 @@ body.reduced-motion *::after {
       ctx.restore();
 
       this.drawArmAndGlove(ctx, 18, -138, pose.frontArm, true, pose);
+
+      if (this.flashTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.45, this.flashTimer * 3.2);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(2, -118, 44, 72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       if (this.state === FIGHTER_STATES.BLOCK) {
         ctx.save();
@@ -6446,6 +6575,7 @@ body.reduced-motion *::after {
       this.countersWhiffed = 0;
       this.damageDealt = 0;
       this.damageTaken = 0;
+      this.starCharge = 0;
       this.lastGrade = null;
       this.lastGradeTimer = 0;
       this.hitStopTimer = 0;
@@ -6471,6 +6601,7 @@ body.reduced-motion *::after {
       this.countersWhiffed = 0;
       this.damageDealt = 0;
       this.damageTaken = 0;
+      this.starCharge = 0;
       this.lastGrade = null;
       this.lastGradeTimer = 0;
       this.hitStopTimer = 0;
@@ -6489,6 +6620,20 @@ body.reduced-motion *::after {
         }
       }
       return mult;
+    }
+
+    addStarCharge(player, amount, audio) {
+      const wasReady = this.starCharge >= 100;
+      this.starCharge = Math.max(0, Math.min(100, this.starCharge + amount));
+      if (player) {
+        player.starCharged = this.starCharge >= 100;
+      }
+      if (!wasReady && this.starCharge >= 100) {
+        if (player) {
+          this.effects.spawnFloatingText(player.x, player.y - 215, '★ STAR READY!', '#ffd147', 1.12);
+        }
+        if (audio && audio.playStarReady) audio.playStarReady();
+      }
     }
 
     handlePlayerBlock(player, opponent, lane, audio) {
@@ -6510,6 +6655,12 @@ body.reduced-motion *::after {
         if (result.grade.id === 'PERFECT') this.perfectCount += 1;
         else if (result.grade.id === 'GOOD') this.goodCount += 1;
         else if (result.grade.id === 'LATE') this.lateCount += 1;
+
+        this.addStarCharge(
+          player,
+          result.grade.id === 'PERFECT' ? 35 : result.grade.id === 'GOOD' ? 22 : 12,
+          audio
+        );
 
         if (this.useStamina) {
           this.adjustStamina(player, result.grade.staminaGain * this.staminaMult);
@@ -6567,36 +6718,56 @@ body.reduced-motion *::after {
         this.adjustStamina(player, 12 * this.staminaMult);
       }
 
-      player.setState(FIGHTER_STATES.COUNTER, FIGHTER_DEFAULTS.counterAnimDuration);
+      const isSuper = this.starCharge >= 100;
+      if (isSuper) {
+        this.starCharge = 0;
+        player.starCharged = false;
+      }
+
+      player.setState(FIGHTER_STATES.COUNTER, FIGHTER_DEFAULTS.counterAnimDuration, isSuper ? { forceUppercut: true } : null);
       const grade = cw.gradeObj || GRADES.GOOD;
-      const damage = Math.round(FIGHTER_DEFAULTS.baseCounterDamage * grade.counterMultiplier * this.powerMult * lowFocusScale);
+      const superDmgMult = isSuper ? 1.65 : 1.0;
+      const damage = Math.round(FIGHTER_DEFAULTS.baseCounterDamage * grade.counterMultiplier * this.powerMult * lowFocusScale * superDmgMult);
       const prevHp = opponent.hp;
       opponent.hp = Math.max(0, opponent.hp - damage);
       this.damageDealt += Math.max(0, prevHp - opponent.hp);
       this.countersLanded += 1;
-      opponent.flashTimer = 0.14;
+      opponent.flashTimer = isSuper ? 0.22 : 0.14;
       opponent.setState(
         opponent.hp <= 0 ? FIGHTER_STATES.KO : FIGHTER_STATES.HIT,
         opponent.hp <= 0 ? 1.5 : FIGHTER_DEFAULTS.hitStunDuration
       );
 
-      const bonus = Math.round(220 * grade.counterMultiplier * this.getComboMultiplier() * this.scoreMult);
+      const baseBonus = isSuper ? 520 : 220;
+      const bonus = Math.round(baseBonus * grade.counterMultiplier * this.getComboMultiplier() * this.scoreMult);
       this.score += bonus;
       this.combo += 1;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
 
-      this.hitStopTimer = grade.id === 'PERFECT' ? 0.065 : 0.045;
-      this.effects.triggerShake(grade.id === 'PERFECT' ? 9 : 6, 0.18);
+      this.hitStopTimer = isSuper ? 0.09 : (grade.id === 'PERFECT' ? 0.065 : 0.045);
+      this.effects.triggerShake(isSuper ? 13 : (grade.id === 'PERFECT' ? 9 : 6), isSuper ? 0.24 : 0.18);
       this.effects.triggerFlash(
-        grade.id === 'PERFECT' ? '#fff2a6' : '#ffd147',
-        grade.id === 'PERFECT' ? 0.34 : 0.22,
+        isSuper ? '#ffffff' : (grade.id === 'PERFECT' ? '#fff2a6' : '#ffd147'),
+        isSuper ? 0.44 : (grade.id === 'PERFECT' ? 0.34 : 0.22),
         'full',
-        2.5
+        2.4
       );
-      this.effects.spawnImpactBurst(opponent.x - 18, opponent.y - 140, '#ffd147', 18, 300);
-      this.effects.spawnFloatingText(opponent.x, opponent.y - 205, 'COUNTER! +' + bonus, '#ffd147', 1.15);
+      if (isSuper && this.effects.spawnKoShockwave) {
+        this.effects.spawnKoShockwave(opponent.x - 16, opponent.y - 135, '#ffd147');
+      }
+      this.effects.spawnImpactBurst(opponent.x - 18, opponent.y - 140, '#ffd147', isSuper ? 26 : 18, isSuper ? 340 : 300);
+      this.effects.spawnFloatingText(
+        opponent.x,
+        opponent.y - 210,
+        (isSuper ? '★ STAR KO! +' : 'COUNTER! +') + bonus,
+        isSuper ? '#fff2a6' : '#ffd147',
+        isSuper ? 1.28 : 1.15
+      );
 
-      if (audio) audio.playCounterHit();
+      if (audio) {
+        if (isSuper && audio.playSuperCounter) audio.playSuperCounter();
+        else audio.playCounterHit();
+      }
     }
 
     handlePlayerDodge(player, opponent, audio) {
@@ -6612,6 +6783,7 @@ body.reduced-motion *::after {
           cue.resolvedGrade = GRADES.DODGE;
           this.dodgeCount += 1;
           this.combo += 1;
+          this.addStarCharge(player, 20, audio);
           this.maxCombo = Math.max(this.maxCombo, this.combo);
           const pts = Math.round(GRADES.DODGE.score * this.getComboMultiplier() * this.scoreMult);
           this.score += pts;
@@ -6661,6 +6833,7 @@ body.reduced-motion *::after {
           cue.resolved = true;
           this.feintsBaited += 1;
           this.combo += 1;
+          this.addStarCharge(player, 22, audio);
           this.maxCombo = Math.max(this.maxCombo, this.combo);
           const pts = Math.round(GRADES.FEINT_BAITED.score * this.getComboMultiplier() * this.scoreMult);
           this.score += pts;
@@ -6714,6 +6887,7 @@ body.reduced-motion *::after {
         const prevHp = player.hp;
         player.hp = Math.max(0, player.hp - cue.damage);
         this.damageTaken += Math.max(0, prevHp - player.hp);
+        this.addStarCharge(player, -15, null);
         if (this.useStamina) {
           this.adjustStamina(player, -10);
         }
@@ -6979,6 +7153,12 @@ body.reduced-motion *::after {
                 <div class="bar-trail" id="hudPlayerHpTrail" style="width: 100%"></div>
                 <div class="bar-fill bar-player-hp" id="hudPlayerHpFill" style="width: 100%"></div>
               </div>
+              <div class="star-meter-wrap" id="hudStarWrap">
+                <div class="star-meter-label" id="hudStarLabel">★ STAR</div>
+                <div class="bar-track bar-star" id="hudStarBar" role="progressbar" aria-label="Star counter charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div class="bar-fill bar-star-fill" id="hudStarFill" style="width: 0%"></div>
+                </div>
+              </div>
               <div class="stamina-wrap" id="hudStaminaWrap" hidden>
                 <div class="stamina-label">FOCUS</div>
                 <div class="bar-track bar-stamina" id="hudStaminaBar" role="progressbar" aria-label="Focus energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
@@ -7032,6 +7212,10 @@ body.reduced-motion *::after {
         playerHpBar: document.getElementById('hudPlayerHpBar'),
         playerHpTrail: document.getElementById('hudPlayerHpTrail'),
         playerHpFill: document.getElementById('hudPlayerHpFill'),
+        starWrap: document.getElementById('hudStarWrap'),
+        starLabel: document.getElementById('hudStarLabel'),
+        starBar: document.getElementById('hudStarBar'),
+        starFill: document.getElementById('hudStarFill'),
         staminaWrap: document.getElementById('hudStaminaWrap'),
         staminaBar: document.getElementById('hudStaminaBar'),
         staminaFill: document.getElementById('hudStaminaFill'),
@@ -7240,13 +7424,33 @@ body.reduced-motion *::after {
         this.elements.timer.classList.remove('is-urgent');
       }
 
+      const starPct = Math.max(0, Math.min(100, Math.round(combat.starCharge || 0)));
+      if (prev.starPct !== starPct) {
+        prev.starPct = starPct;
+        if (this.elements.starFill) {
+          this.elements.starFill.style.width = starPct + '%';
+          this.elements.starFill.classList.toggle('is-ready', starPct >= 100);
+        }
+        if (this.elements.starLabel) {
+          this.elements.starLabel.textContent = starPct >= 100 ? '★ READY!' : '★ STAR';
+          this.elements.starLabel.classList.toggle('is-ready', starPct >= 100);
+        }
+        if (this.elements.starBar) {
+          this.elements.starBar.setAttribute('aria-valuenow', String(starPct));
+        }
+      }
+
       if (prev.combo !== combat.combo) {
         prev.combo = combat.combo;
         if (combat.combo >= 2) {
           this.elements.comboPill.hidden = false;
-          this.elements.comboText.textContent = combat.combo + ' COMBO • x' + combat.getComboMultiplier().toFixed(1);
+          const prefix = combat.combo >= 10 ? '⚡ ' : combat.combo >= 5 ? '🔥 ' : '';
+          this.elements.comboText.textContent = prefix + combat.combo + ' COMBO • x' + combat.getComboMultiplier().toFixed(1);
+          this.elements.comboPill.classList.toggle('is-hot', combat.combo >= 5 && combat.combo < 10);
+          this.elements.comboPill.classList.toggle('is-blazing', combat.combo >= 10);
         } else {
           this.elements.comboPill.hidden = true;
+          this.elements.comboPill.classList.remove('is-hot', 'is-blazing');
         }
       }
 
@@ -7392,7 +7596,7 @@ body.reduced-motion *::after {
               <button type="button" class="badge badge-diff" id="btnTitleDifficulty" style="--diff-color: ${diff.color};" title="Select Difficulty">${diff.name} ▾</button>
             </div>
             <div class="title-career">
-              <span class="career-pill">★ ${opts.totalStars} / 15</span>
+              <button type="button" class="career-pill is-clickable" id="btnTitleStarsStats" title="Open Player Statistics">★ ${opts.totalStars} / 15</button>
               <span class="career-pill">PTS ${(opts.totalScore || 0).toLocaleString()}</span>
               <button type="button" class="hud-btn" id="btnTitleStats" title="Career &amp; Performance Stats">📊 STATS</button>
               <button type="button" class="hud-btn ${opts.muted ? 'is-muted' : ''}" id="btnTitleMute" title="Mute / Unmute Audio (M)" aria-pressed="${opts.muted ? 'true' : 'false'}">${opts.muted ? '🔇 MUTED' : '🔊 MUTE'}</button>
@@ -7401,7 +7605,7 @@ body.reduced-motion *::after {
           </div>
 
           <div class="title-card">
-            <div class="title-kicker">${diff.subtitle ? diff.name + ' MODE • ' + diff.subtitle.toUpperCase() : 'EASY SPORTS BOXING GAME'}</div>
+            <div class="title-kicker"><span class="live-dot" aria-hidden="true"></span>${diff.subtitle ? diff.name + ' MODE • ' + diff.subtitle.toUpperCase() : 'EASY SPORTS BOXING GAME'}</div>
             <h1 class="game-logo">BOXING <span>TIMING</span></h1>
             <p class="game-tagline">Wait for the ring to close, tap BLOCK, then hit COUNTER!</p>
 
@@ -7490,6 +7694,9 @@ body.reduced-motion *::after {
           const nowMuted = this.callbacks.onToggleMute();
           this.syncMuteButtons(nowMuted);
         }
+      });
+      document.getElementById('btnTitleStarsStats').addEventListener('click', () => {
+        if (this.callbacks.onOpenStats) this.callbacks.onOpenStats('title');
       });
       document.getElementById('btnTitleStats').addEventListener('click', () => {
         if (this.callbacks.onOpenStats) this.callbacks.onOpenStats('title');
