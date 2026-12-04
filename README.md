@@ -8,9 +8,15 @@ An original 2D HTML5 Canvas & vanilla JavaScript boxing timing game featuring pr
 
 ---
 
-## Gameplay Objective
+## How to Play (Simple Guide)
 
-Cleanly **block** incoming opponent strikes inside their visual timing cue windows, then **counter** during the golden counter arc to score combo multipliers and knock out your opponent (or win by decision when the round clock expires).
+1. **Wait for the ring to shrink** toward the inner circle.
+2. **Block on time** by pressing `A`, `D`, or clicking **BLOCK** right as the ring touches the circle.
+3. **Hit back (Counter)!** When the gold **COUNTER!** ring pops up, press `SPACE` or click **COUNTER** to land a big punch!
+4. **Special Cues:**
+   - **Purple `WAIT!`:** It's a fake punch — do not block!
+   - **Blue `HIGH ▲`:** Press `A` / `←` (or click **HIGH ▲**).
+   - **Orange `LOW ▼`:** Press `D` / `→` (or click **LOW ▼**).
 
 ---
 
@@ -19,44 +25,49 @@ Cleanly **block** incoming opponent strikes inside their visual timing cue windo
 ### Desktop (Keyboard)
 | Key | Action |
 | :--- | :--- |
-| `A` or `←` | **Block** (High Guard in Levels 4–5) |
-| `D` or `→` | **Block** (Low Guard in Levels 4–5) |
-| `Space` (or `W` / `↑`) | **Counter** (strike during the golden counter window) |
-| `S` or `↓` | **Dodge / Slip** (brief invulnerability frames) |
+| `A` or `←` | **Block** (or **High Block** in Levels 4–5) |
+| `D` or `→` | **Block** (or **Low Block** in Levels 4–5) |
+| `Space` (or `W` / `↑`) | **Counter** (hit back when the gold ring shows) |
+| `S` or `↓` | **Dodge** (duck away anytime) |
+| `M` | **Mute / Unmute** sound |
 | `P` or `Esc` | **Pause / Resume** |
-| `R` | **Quick Restart** |
+| `R` | **Restart** |
 
-### Mobile / Touch
-- Responsive on-screen buttons (`BLOCK HIGH`, `BLOCK LOW`, `DODGE`, `COUNTER`) appear automatically on touch devices and can also be toggled via the **TOUCH** HUD button.
+### Mouse & Mobile Touch
+- Click or tap the on-screen buttons (**BLOCK**, **DODGE**, **COUNTER**) at the bottom of the screen.
 
 ---
 
 ## Levels (5 Arenas)
 
 1. **Level 1 – Gym Warm-Up** *(Coach Vance)*  
-   Low-hazard training room with slow attacks, large visual cues, an interactive tutorial overlay, and no countdown pressure.
+   Slow punches with big timing rings and no timer. Great for practicing!
 2. **Level 2 – Shifting Ring** *(Marco "Piston" Cruz)*  
-   Adds a 75-second countdown timer and shifting hydraulic ring geometry/ropes that move dynamically during the bout.
+   The ring moves side to side while a 1-minute (60s) timer counts down.
 3. **Level 3 – Rhythm Sparring** *(Kora "Tempo" Lin)*  
-   Introduces 2–3 attack combo chains, shorter cue windows, and purple **FEINT** cues that must not be blocked early.
+   Opponents throw 2–3 punches in a row and mix in purple **WAIT!** fake punches.
 4. **Level 4 – Spotlight Showdown** *(Dante "Prism" Mercer)*  
-   Introduces color-and-shape-coded **HIGH** (cyan diamond) and **LOW** (coral hexagon) attacks requiring matching guards amid sweeping arena spotlights.
+   Match **Blue HIGH ▲** (`A`) and **Orange LOW ▼** (`D`) blocks under stadium spotlights.
 5. **Level 5 – Regional Champion** *(Viktor "Apex" Hale)*  
-   Championship title bout featuring 3 escalating phases, faster combos, and a **Focus/Stamina** meter that drains on misses and regenerates on clean blocks and counters.
+   The final championship fight! Keep your green **Focus** bar filled by blocking cleanly.
 
 ---
 
 ## How to Run Locally
 
-Because the game uses ES modules (`<script type="module">`), serve the folder with any static HTTP server:
+1. **Direct Launch (Zero Server Needed):** Double-click `index.html` directly in File Explorer to play — all CSS and JS modules are bundled inline inside `index.html`, with graceful fallback if opened standalone.
+2. **Or via Local Server:**
+   ```bash
+   cd g0209-boxing-timing
+   python -m http.server 8000
+   ```
+   Then open `http://localhost:8000`.
 
+### Rebuilding `index.html` from Modular Sources
+After editing any file in `css/` or `js/`, run:
 ```bash
-# Using Python 3
-cd g0209-boxing-timing
-python -m http.server 8080
+python build.py
 ```
-
-Then open `http://localhost:8080` in any modern desktop or mobile browser.
 
 ### Deploy to Vercel
 The project is pure static HTML/CSS/JS with `vercel.json` included and deploys directly with zero build step.
@@ -65,7 +76,7 @@ The project is pure static HTML/CSS/JS with `vercel.json` included and deploys d
 
 ## Project Rules & Design Standards
 
-- **Original Assets:** All fighter silhouettes, animations, arena backdrops, UI, and WebAudio SFX are procedurally generated in original code with zero borrowed or copyrighted assets.
-- **Timing & Grading:** Blocks are graded as `PERFECT!`, `GOOD!`, `LATE`, or `MISS` with floating feedback, combo multipliers (`x1.0` to `x3.0`), hit-stop freeze frames, and camera shake.
+- **Original Assets:** All fighter silhouettes, animations, arena backdrops (`assets/backgrounds/`), UI, and WebAudio SFX are original to this project with zero borrowed or copyrighted assets.
+- **Timing & Grading:** Blocks are graded as `PERFECT!`, `GOOD!`, `OK!`, or `MISS` with floating feedback, combo multipliers (`x1.0` to `x3.0`), hit-stop freeze frames, and camera shake.
 - **Persistence:** Level unlocks, star ratings (`1–3` stars), best scores, and sound mute state are safely stored in `localStorage`.
-- **Architecture:** Modular ES6 files (`config.js`, `storage.js`, `input.js`, `collision.js`, `particles.js`, `fighter.js`, `cue.js`, `combat.js`, `arena.js`, `ai.js`, `levels.js`, `hud.js`, `screens.js`, `audio.js`, `game.js`) running on a 60 FPS fixed-timestep loop (`requestAnimationFrame`).
+- **Architecture:** Clean modular sources (`config.js`, `storage.js`, `input.js`, `collision.js`, `particles.js`, `fighter.js`, `cue.js`, `combat.js`, `arena.js`, `ai.js`, `levels.js`, `hud.js`, `screens.js`, `audio.js`, `game.js`) under `window.G0209`, bundled cleanly by `build.py` into `index.html` for universal `file://` and HTTP launch.
