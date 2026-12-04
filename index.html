@@ -83,6 +83,24 @@ body {
   pointer-events: none;
 }
 
+.screen-flash-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+
+.screen-flash-fx.is-flashing {
+  animation: screenFlashSnap 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes screenFlashSnap {
+  0% { opacity: var(--flash-peak, 0.34); }
+  100% { opacity: 0; }
+}
+
 .touch-layer {
   position: absolute;
   inset: 0;
@@ -785,8 +803,8 @@ body {
 .settings-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 10px 0 16px;
+  gap: 6px;
+  margin: 8px 0 12px;
 }
 
 .setting-row {
@@ -798,7 +816,7 @@ body {
   background: rgba(7, 10, 19, 0.74);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  padding: 8px 12px;
+  padding: 6px 12px;
 }
 
 .setting-row b {
@@ -2361,6 +2379,7 @@ body {
       musicEnabled: true,
       sfxEnabled: true,
       screenShake: true,
+      screenFlash: true,
       timingAssist: 'easy',
       showActionButtons: true
     };
@@ -3145,11 +3164,18 @@ body {
       this.floatingTexts = [];
       this.confetti = [];
       this.crowdCheers = [];
+      this.cameraFlashes = [];
       this.shakeTime = 0;
       this.shakeIntensity = 0;
       this.shakeEnabled = true;
+      this.flashEnabled = true;
       this.flashAlpha = 0;
       this.flashColor = '#ffffff';
+      this.flashMode = 'full';
+      this.flashFadeSpeed = 1.9;
+      this.dangerPulse = 0;
+      this.dangerPhase = 0;
+      this.edgeGradCache = {};
     }
 
     clear() {
@@ -3158,10 +3184,11 @@ body {
       this.floatingTexts.length = 0;
       this.confetti.length = 0;
       this.crowdCheers.length = 0;
+      this.cameraFlashes.length = 0;
       this.shakeTime = 0;
       this.shakeIntensity = 0;
-      this.shakeEnabled = true;
       this.flashAlpha = 0;
+      this.dangerPulse = 0;
     }
 
     triggerShake(intensity, duration) {
@@ -3172,9 +3199,41 @@ body {
       this.shakeTime = Math.max(this.shakeTime, d);
     }
 
-    triggerFlash(color, alpha) {
-      this.flashColor = color || '#ffffff';
-      this.flashAlpha = Math.max(this.flashAlpha, alpha == null ? 0.25 : alpha);
+    triggerFlash(color, alpha, mode, fadeSpeed) {
+      if (!this.flashEnabled) return;
+      const nextAlpha = alpha == null ? 0.25 : alpha;
+      const nextMode = mode || 'full';
+      const nextFade = fadeSpeed || 2.0;
+      if (nextAlpha >= this.flashAlpha || this.flashAlpha < 0.08) {
+        this.flashColor = color || '#ffffff';
+        this.flashMode = nextMode;
+        this.flashFadeSpeed = nextFade;
+      }
+      this.flashAlpha = Math.min(0.75, Math.max(this.flashAlpha, nextAlpha));
+    }
+
+    setDangerLevel(hpRatio) {
+      if (!this.flashEnabled || hpRatio == null || hpRatio > 0.28) {
+        this.dangerPulse = 0;
+        return;
+      }
+      this.dangerPulse = Math.max(0, Math.min(1, (0.28 - hpRatio) / 0.28));
+    }
+
+    spawnCameraFlashes(width, count) {
+      if (!this.flashEnabled) return;
+      const n = count || 10;
+      const w = width || 960;
+      for (let i = 0; i < n; i += 1) {
+        this.cameraFlashes.push({
+          x: 60 + Math.random() * (w - 120),
+          y: 75 + Math.random() * 210,
+          delay: i * 0.11 + Math.random() * 0.08,
+          life: 0.24,
+          maxLife: 0.24,
+          size: 18 + Math.random() * 18
+        });
+      }
     }
 
     spawnImpactBurst(x, y, color, count, speed) {
@@ -3293,7 +3352,22 @@ body {
       }
 
       if (this.flashAlpha > 0) {
-        this.flashAlpha = Math.max(0, this.flashAlpha - dt * 1.9);
+        this.flashAlpha = Math.max(0, this.flashAlpha - dt * (this.flashFadeSpeed || 2.0));
+      }
+      if (this.dangerPulse > 0) {
+        this.dangerPhase += dt * 7.2;
+      }
+
+      for (let i = this.cameraFlashes.length - 1; i >= 0; i -= 1) {
+        const cf = this.cameraFlashes[i];
+        if (cf.delay > 0) {
+          cf.delay -= dt;
+          continue;
+        }
+        cf.life -= dt;
+        if (cf.life <= 0) {
+          this.cameraFlashes.splice(i, 1);
+        }
       }
 
       for (let i = this.particles.length - 1; i >= 0; i -= 1) {
@@ -3573,13 +3647,72 @@ body {
         ctx.restore();
       }
 
-      if (this.flashAlpha > 0.01) {
+      for (const cf of this.cameraFlashes) {
+        if (cf.delay > 0) continue;
+        const p = 1 - cf.life / cf.maxLife;
+        const a = p < 0.25 ? p / 0.25 : (1 - p) / 0.75;
+        const s = cf.size * (0.65 + 0.45 * Math.sin(p * Math.PI));
         ctx.save();
-        ctx.globalAlpha = this.flashAlpha;
-        ctx.fillStyle = this.flashColor;
-        ctx.fillRect(0, 0, width, height);
+        ctx.translate(cf.x, cf.y);
+        ctx.globalAlpha = Math.max(0, a) * 0.85;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.16, -s * 0.16);
+        ctx.lineTo(s, 0);
+        ctx.lineTo(s * 0.16, s * 0.16);
+        ctx.lineTo(0, s);
+        ctx.lineTo(-s * 0.16, s * 0.16);
+        ctx.lineTo(-s, 0);
+        ctx.lineTo(-s * 0.16, -s * 0.16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.22, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
+
+      if (this.flashEnabled && this.dangerPulse > 0.02) {
+        const pulse = 0.09 + Math.abs(Math.sin(this.dangerPhase)) * 0.16 * this.dangerPulse;
+        this.renderEdgeVignette(ctx, width, height, '#ff4f6d', pulse);
+      }
+
+      if (this.flashEnabled && this.flashAlpha > 0.01) {
+        if (this.flashMode === 'edge') {
+          this.renderEdgeVignette(ctx, width, height, this.flashColor, this.flashAlpha);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = this.flashAlpha;
+          ctx.fillStyle = this.flashColor;
+          ctx.fillRect(0, 0, width, height);
+          ctx.restore();
+        }
+      }
+    }
+
+    renderEdgeVignette(ctx, width, height, color, alpha) {
+      const key = color + '_' + width + 'x' + height;
+      let grad = this.edgeGradCache[key];
+      if (!grad) {
+        grad = ctx.createRadialGradient(
+          width * 0.5,
+          height * 0.5,
+          height * 0.28,
+          width * 0.5,
+          height * 0.5,
+          width * 0.62
+        );
+        grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        grad.addColorStop(0.58, 'rgba(0, 0, 0, 0)');
+        grad.addColorStop(1, color);
+        this.edgeGradCache[key] = grad;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(0.85, alpha));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
     }
   }
 
@@ -5387,6 +5520,11 @@ body {
         const counterDuration = result.grade.id === 'PERFECT' ? 0.92 : 0.78;
         this.cues.openCounterWindow(opponent.x - 10, opponent.y - 140, counterDuration, result.grade);
         this.effects.spawnImpactBurst(player.x + 42, player.y - 135, result.grade.color, 10, 200);
+        if (result.grade.id === 'PERFECT') {
+          this.effects.triggerFlash('#2ae8ff', 0.28, 'edge', 2.6);
+        } else {
+          this.effects.triggerFlash('#38f29b', 0.14, 'edge', 2.8);
+        }
         if (audio) audio.playBlock(result.grade.id === 'PERFECT');
       } else {
         if (this.useStamina) {
@@ -5395,8 +5533,10 @@ body {
         if (result.feintBaited) {
           player.setState(FIGHTER_STATES.HIT, 0.22);
           this.effects.triggerShake(4, 0.12);
+          this.effects.triggerFlash('#c26dff', 0.24, 'edge', 2.5);
         } else if (result.wrongLane) {
           this.effects.triggerShake(4, 0.1);
+          this.effects.triggerFlash('#ff6b4a', 0.2, 'edge', 2.6);
         }
         this.registerMiss(
           player,
@@ -5441,7 +5581,12 @@ body {
 
       this.hitStopTimer = grade.id === 'PERFECT' ? 0.065 : 0.045;
       this.effects.triggerShake(grade.id === 'PERFECT' ? 9 : 6, 0.18);
-      this.effects.triggerFlash('#ffd147', 0.18);
+      this.effects.triggerFlash(
+        grade.id === 'PERFECT' ? '#fff2a6' : '#ffd147',
+        grade.id === 'PERFECT' ? 0.34 : 0.22,
+        'full',
+        2.5
+      );
       this.effects.spawnImpactBurst(opponent.x - 18, opponent.y - 140, '#ffd147', 18, 300);
       this.effects.spawnFloatingText(opponent.x, opponent.y - 205, 'COUNTER! +' + bonus, '#ffd147', 1.15);
 
@@ -5464,6 +5609,7 @@ body {
           const pts = Math.round(GRADES.DODGE.score * this.getComboMultiplier() * this.scoreMult);
           this.score += pts;
           this.setGradeFeedback(GRADES.DODGE, player.x, player.y - 185, '+' + pts);
+          this.effects.triggerFlash('#9b8cff', 0.2, 'edge', 2.8);
           this.cues.openCounterWindow(opponent.x - 10, opponent.y - 140, 0.72, GRADES.GOOD);
         }
       }
@@ -5567,7 +5713,7 @@ body {
         this.registerMiss(player, 'HIT! -' + cue.damage);
         this.hitStopTimer = 0.055;
         this.effects.triggerShake(10, 0.22);
-        this.effects.triggerFlash('#ff4f6d', 0.22);
+        this.effects.triggerFlash('#ff4f6d', 0.44, 'edge', 1.85);
         this.effects.spawnImpactBurst(strikePoint.x, strikePoint.y, '#ff4f6d', 16, 260);
         if (audio) audio.playPlayerHit();
       }
@@ -6059,10 +6205,31 @@ body {
   class ScreenManager {
     constructor(callbacks) {
       this.root = document.getElementById('screenLayer');
+      this.frame = document.getElementById('canvasFrame');
       this.callbacks = callbacks || {};
+      this.screenFlashEnabled = true;
       this._previewRafId = null;
       this._previewInstances = [];
       this._previewKeyHandler = null;
+      this._flashEl = null;
+    }
+
+    flashScreen(color, opacity) {
+      if (!this.screenFlashEnabled) return;
+      const host = this.frame || (this.root && this.root.parentElement);
+      if (!host) return;
+      if (!this._flashEl) {
+        const el = document.createElement('div');
+        el.className = 'screen-flash-fx';
+        host.appendChild(el);
+        this._flashEl = el;
+      }
+      const el = this._flashEl;
+      el.style.background = color || '#ffffff';
+      el.style.setProperty('--flash-peak', String(opacity == null ? 0.34 : opacity));
+      el.classList.remove('is-flashing');
+      void el.offsetWidth;
+      el.classList.add('is-flashing');
     }
 
     stopPreviewLoop() {
@@ -6473,6 +6640,7 @@ body {
         selectedGearId = nextGear.id;
         if (this.callbacks.onSelectBoxer) this.callbacks.onSelectBoxer(selectedId);
         if (this.callbacks.onSelectGear) this.callbacks.onSelectGear(selectedGearId);
+        this.flashScreen(nextGear.swatch || nextBoxer.accent, 0.22);
         refreshSelectionUI('victory');
       });
 
@@ -6720,6 +6888,16 @@ body {
 
                 <div class="setting-row">
                   <div>
+                    <b>Screen Flashes</b>
+                    <small>Hit, KO &amp; screen transition flashes</small>
+                  </div>
+                  <button type="button" class="hud-btn setting-toggle ${s.screenFlash !== false ? 'is-on' : 'is-muted'}" data-key="screenFlash">
+                    ${s.screenFlash !== false ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+
+                <div class="setting-row">
+                  <div>
                     <b>Timing Window</b>
                     <small>Extra Easy slows rings by 25%</small>
                   </div>
@@ -6801,6 +6979,7 @@ body {
     showWin(opts) {
       if (!this.root) return;
       this.root.classList.add('is-blocking');
+      this.flashScreen('#ffd147', 0.32);
 
       const grade = this.computePerformanceGrade(opts.accuracy || 100, opts.stars || 1, opts.hpPct || 100);
       const thresholds = opts.level.starThresholds || [1000, 2000, 3000];
@@ -6886,6 +7065,7 @@ body {
     showLose(opts) {
       if (!this.root) return;
       this.root.classList.add('is-blocking');
+      this.flashScreen('#ff4f6d', 0.28);
       const closeCall = opts.oppHpPct != null && opts.oppHpPct <= 35
         ? `So close! ${opts.level.opponent.name} only had ${opts.oppHpPct}% HP left.`
         : (opts.reason || 'Watch the shrinking ring and click BLOCK!');
@@ -6936,6 +7116,7 @@ body {
         return;
       }
       this.stopPreviewLoop();
+      this.flashScreen('#ffffff', 0.3);
       const bgStyle = level.bgImage
         ? `style="background-image: linear-gradient(180deg, rgba(10, 14, 26, 0.72), rgba(6, 9, 17, 0.94)), url('${level.bgImage}'); background-size: cover; background-position: center;"`
         : '';
@@ -7131,6 +7312,12 @@ body {
       const s = this.save.getSettings();
       this.audio.syncSettings();
       this.effects.shakeEnabled = s.screenShake !== false;
+      this.effects.flashEnabled = s.screenFlash !== false;
+      if (!this.effects.flashEnabled) {
+        this.effects.flashAlpha = 0;
+        this.effects.dangerPulse = 0;
+      }
+      this.screens.screenFlashEnabled = s.screenFlash !== false;
       const assistScale = s.timingAssist === 'extraEasy' ? 1.25 : 1.0;
       const boxerTiming = (this.playerBoxer && this.playerBoxer.timingBonus) || 1.0;
       this.ai.setTimingScale(assistScale * boxerTiming);
@@ -7287,6 +7474,7 @@ body {
         this.mode = 'playing';
         const showBtns = this.save.getSettings().showActionButtons !== false;
         this.input.setActionBarMode(showBtns, this.currentLevel.requireExactLane);
+        this.effects.triggerFlash('#ffffff', 0.24, 'full', 2.6);
         this.audio.playBell();
         this.hud.showPhaseBanner('ROUND ' + this.currentLevel.id, this.currentLevel.name.toUpperCase());
         if (this.currentLevel.tutorial && !this.tutorialDismissed) {
@@ -7427,12 +7615,14 @@ body {
         audio: this.audio,
         onPhaseChange: (phase) => {
           this.audio.playCrowdCheer();
+          this.effects.triggerFlash('#c26dff', 0.34, 'edge', 1.8);
           this.hud.showPhaseBanner('PHASE ' + phase, 'CHAMPION INTENSITY RISING!');
         }
       });
 
       this.player.update(dt);
       this.opponent.update(dt);
+      this.effects.setDangerLevel(this.player.hp / this.player.maxHp);
       this.input.updateCueHighlights(this.cues.activeCue, this.cues.counterWindow);
 
       if (this.currentLevel.hasTimer) {
@@ -7517,6 +7707,7 @@ body {
       this.input.setActionBarMode(false);
       this.cues.clear();
       this.hud.hideTutorial();
+      this.effects.setDangerLevel(1);
       this.pendingOutcome = outcome;
       this.endDelayTimer = outcome.won ? 1.5 : 0.8;
 
@@ -7524,11 +7715,14 @@ body {
         this.player.setState(FIGHTER_STATES.VICTORY, 5);
         if (this.opponent.hp > 0) {
           this.opponent.setState(FIGHTER_STATES.HIT, 0.5);
+          this.effects.triggerFlash('#ffd147', 0.36, 'full', 1.9);
           this.hud.showPhaseBanner('TIME!', 'DECISION VICTORY!');
         } else {
+          this.effects.triggerFlash('#ffffff', 0.56, 'full', 1.65);
           this.hud.showPhaseBanner('KNOCKOUT!', this.opponent.name + ' IS DOWN!');
         }
         this.effects.spawnCrowdCheerPop(CANVAS_WIDTH, this.playerBoxer && this.playerBoxer.accent);
+        this.effects.spawnCameraFlashes(CANVAS_WIDTH, 11);
         this.audio.playKO();
         this.audio.playVictoryFanfare();
         if (this.currentLevel.id === LEVELS.length) {
@@ -7536,6 +7730,7 @@ body {
         }
       } else {
         this.opponent.setState(FIGHTER_STATES.VICTORY, 5);
+        this.effects.triggerFlash('#ff4f6d', 0.44, 'full', 1.5);
         this.hud.showPhaseBanner(this.player.hp <= 0 ? 'KNOCKED DOWN' : 'TIME UP!', 'GET READY TO RETRY');
         this.audio.playBell();
         this.audio.playDefeatTone();
